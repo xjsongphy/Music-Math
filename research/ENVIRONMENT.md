@@ -7,7 +7,7 @@
 - GPU: NVIDIA GeForce RTX 4070 Ti SUPER, 17.17 GB VRAM, driver CUDA UMD 13.5
 - Disk D: 118.5 GB free
 - 项目根: `D:\大学\大四上\音乐与数学\Music&Math`
-- 仓库: 非 git 仓库（工作区未初始化 git）。研究子目录将本地 git init 以便分支/worktree（若需要）。
+- **单一仓库**：`D:\大学\大四上\音乐与数学\Music&Math/.git`（根目录）。`research/` 为子目录；旧嵌套 `.git` 已移除，历史备份在 `archive/research_history_2026-12-10.bundle`。
 
 ## Python 环境（conda）
 | env | Python | torch | CUDA |

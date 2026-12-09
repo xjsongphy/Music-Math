@@ -9,7 +9,7 @@
 | U3 | “不用向选定的数据集中添加曲子” / “就是只使用现成的数据集就行” | 只用 BiMMuDa（固定 commit `d9b2222`）；不引入 Pop-K/Lakh/Hooktheory 训练数据，不补歌。移调仅是训练期增强，不新增曲目。 | 已落实 |
 | U4 | “做好代码的模块化” | `src/{representation,data,diffusion,baselines,evaluate,metrics,render,cli}.py` 分离；事件原型独立 `prototypes/event/`。 | 已落实 |
 | U5 | “你发现的信息、做的决定及时记录（机器信息、进展、todo、环境）” | `ENVIRONMENT.md`、`PROGRESS.md`、`TODO.md`、`EXPERIMENTS.tsv`、`HYPOTHESES.md`、`PROTOCOL.md`、`REFERENCES.md`；本轮新增本文件。 | 已落实 |
-| U6 | “合理使用 subagent 并行开发/探索，分配好分支/worktree” | 已派出：①文献核对 ②事件级表示原型（独立目录）③深度论文/代码调研（mineru）。`research/` 已 git init 并提交代码/文档；数据与权重不入库。 | 已落实 |
+| U6 | “合理使用 subagent 并行开发/探索，分配好分支/worktree” | 已派出：①文献核对 ②事件级表示原型（独立目录）③深度论文/代码调研（mineru）。已统一为根目录唯一仓库 `Music&Math/.git`；代码/文档入库，数据/权重/音频不入库。 | 已落实 |
 | U7 | “及时参考现成的工作，派 subagent 调研论文，下载有用论文，使用 /mineru 读取，对比拟合程度/网络结构/损失函数” | 子代理已下载 6 篇 PDF 并用 mineru 提取（flash 模式，mermaid 401 已记录），产出 `REVIEWS/paper_deep_dive_2026-12-09.md`、`paper_index_2026-12-09.json`，并对照 D3PM/SCHmUBERT 源码。 | 已落实 |
 | U8 | “可以派 kimi k3.1 pro 的 subagent 给高级模型/研究方向建议” → 后续澄清“subagent 也是 qodercn 的 subagent”“和 pi 没关系，你是 qodercn” | 不使用 pi/Kimi；只使用 QoderCN 内置 subagent 机制。已用 3 个 QoderCN subagent 完成文献核对、事件级原型、深度论文/代码调研。 | 已按澄清执行 |
 | U9 | “第3题_旋律的扰动与重建 这个没用了吗？要不删了？” | 当前 pop 研究未复用它（旧项目是中国民歌域）。属用户既有成果，未擅自删除；等待用户确认“保留/归档/删除”。 | 待确认 |

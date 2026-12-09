@@ -34,7 +34,7 @@
 - GPU NVIDIA RTX 4070 Ti SUPER，17.17GB；驱动 CUDA UMD 13.5。
 - Python：`research/.venv`（uv；Python 3.11.13；torch 2.14.1+cu126）。
 - 依赖：numpy/scipy/matplotlib/pandas/mido/music21/pretty_midi/soundfile/pyyaml/tqdm/psutil/torch。
-- 数据/权重/音频不入 git；代码与文档入 git（`research/.git`）。
+- **唯一仓库在项目根 `Music&Math/`**；`research/` 只是子目录。代码/文档/最终演示页入 git；`research/data`、`research/runs`、`.venv`、权重、WAV/MIDI 不入 git（保留在磁盘，见 `.gitignore`）。
 - 预算：累计 12 GPU 小时、≤20 次有明确假设的候选训练（当前用量 <1 GPU 小时，训练极快：64 token、~1M 参数、300 epochs ≈ 3–4 分钟）。
 
 ## 4. 数据（BiMMuDa）
@@ -102,7 +102,9 @@ $PY src/cli.py generate --data data/bimmuda_4_4 --model runs/<id> --out artifact
 ```
 恢复训练：同一 `--out` 会新建目录；不要覆盖旧结果。checkpoint 在 `runs/<id>/best_pitch.pt`、`best_token.pt`。
 
-## 10. 文档地图
+## 10. 仓库与文档地图
+- **仓库根**：`Music&Math/`（唯一 `.git`）；`research/data`、`research/runs`、`FINAL_DEMO/generated|reconstruction|models` 为本地大文件，不入库。
+- 旧嵌套仓库历史已打包到 `archive/research_history_2026-12-10.bundle`（备份，不参与日常 git）。
 - `AGENTS.md`（本文件，唯一入口）
 - `research/PROGRAM.md`（任务书原文）、`PROTOCOL.md`（冻结协议）、`HYPOTHESES.md`（假设树/决策）
 - `research/EXPERIMENTS.tsv`（实验台账）、`PROGRESS.md`（进展/恢复命令）、`TODO.md`
