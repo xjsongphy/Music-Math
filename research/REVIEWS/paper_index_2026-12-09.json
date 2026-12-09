@@ -1,0 +1,91 @@
+{
+  "generated": "2026-12-09",
+  "purpose": "Deep methods survey for discrete diffusion on monophonic Western pop melody (BiMMuDa, 64-token windows).",
+  "evidence_notes": {
+    "mineru_extract": "HTTP 401 msgCode A0202 'user authenticate failed' on all files, although `mineru-open-api auth --show` reported a stored config token. Precision extraction unavailable.",
+    "fallback": "`mineru-open-api flash-extract` (no auth, <=20 pages, <=10 MB). d3pm/mdlm split with --pages; maskgit could not be extracted at any page range (file 27.2 MB) and was read from ar5iv HTML instead.",
+    "code_review_root": "data/code_review/"
+  },
+  "papers": [
+    {
+      "id": "M01",
+      "citation": "Austin, Johnson, Ho, Tarlow, van den Berg. Structured Denoising Diffusion Models in Discrete State-Spaces. NeurIPS 2021.",
+      "url": "https://arxiv.org/abs/2107.03006",
+      "pdf": "data/papers/d3pm_austin2021.pdf",
+      "pdf_sha256": "80406c2c520bac1e202013aca713f0ed7d90d85ea5057165361f02ef4727d14b",
+      "extraction": ["data/extracted/d3pm_austin2021/d3pm_austin2021.md", "data/extracted/d3pm_austin2021_p2/d3pm_austin2021.md"],
+      "read_depth": "A: sections 2-4, 3.4, App. A.2.2, A.4.1, A.7, Tables 1-3",
+      "used_for": "absorbing forward/posterior math; beta_t=(T-t+1)^-1 equals mask fraction t/T; hybrid CE lambda=0.01; text8 bits/char 1.45"
+    },
+    {
+      "id": "M02",
+      "citation": "Plasser, Peter, Widmer. Discrete Diffusion Probabilistic Models for Symbolic Music Generation. IJCAI 2023.",
+      "url": "https://arxiv.org/abs/2305.09489",
+      "pdf": "data/papers/plasser2023.pdf",
+      "pdf_sha256": "5beb78061ab5c0fd9909e0053f7e5756e5b04aba8fd444aed7d8e45d5c4a3f3c",
+      "extraction": ["data/extracted/plasser2023/plasser2023.md"],
+      "code": {
+        "repo": "https://github.com/plassma/symbolic-music-discrete-diffusion",
+        "commit": "82a2bc0e451f364e93e5178dc6c0d7f12aacf9cf",
+        "local": "data/code_review/smdd/"
+      },
+      "read_depth": "A: full body, Tables 1-2, Fig. 3, plus code (absorbing_diffusion.py, transformer.py, hparams/, eval_utils.py, preprocessing/)",
+      "used_for": "T = number of notes; mask prob t/T; (T-t-1)/T reweighting in paper vs (1-t/T) in code; val loss 0.087; no time conditioning in code; only distributional metrics"
+    },
+    {
+      "id": "X01",
+      "citation": "Mittal, Engel, Hawthorne, Simon. Symbolic Music Generation with Diffusion Models. ISMIR 2021.",
+      "url": "https://arxiv.org/abs/2103.16091",
+      "pdf": "data/papers/mittal2021.pdf",
+      "pdf_sha256": "1406adc584ba7c93a50e35ac8e7dfb90865cdbe117637a9a14ff260f7ba62ad4",
+      "extraction": ["data/extracted/mittal2021/mittal2021.md"],
+      "read_depth": "A: sections 2-4, Tables 1-3, App. algorithms",
+      "used_for": "continuous DDPM over MusicVAE latents (contrast, not discrete); infilling 512/1024 tokens scored only by framewise self-similarity"
+    },
+    {
+      "id": "X02",
+      "citation": "Chang, Zhang, Jiang, Liu, Freeman. MaskGIT: Masked Generative Image Transformer. CVPR 2022.",
+      "url": "https://arxiv.org/abs/2202.04200",
+      "pdf": "data/papers/maskgit2022.pdf",
+      "pdf_sha256": "dd716a8a8943955b5a1babd0ee41d57f6d5cd81206b59ed8eda4c76038c81ed1",
+      "extraction": ["data/extracted/maskgit2022/maskgit2022_ar5iv.html.md"],
+      "extraction_caveat": "PDF extraction blocked (27 MB > flash 10 MB limit, and >20 pages). Read from ar5iv HTML rendering; tables HTML-parsed.",
+      "read_depth": "A (HTML): sections 3.1-3.3, 4.1, 4.4, Tables 1 and 3",
+      "used_for": "confidence-based iterative decoding, cosine mask schedule, ablation of iterations; CE on masked tokens with no t-weighting"
+    },
+    {
+      "id": "X03",
+      "citation": "Sahoo, Arriola, Schiff, Gokaslan, Marroquin, Chiu, Rush, Kuleshov. Simple and Effective Masked Diffusion Language Models. NeurIPS 2024.",
+      "url": "https://arxiv.org/abs/2406.07524",
+      "pdf": "data/papers/mdlm2024.pdf",
+      "pdf_sha256": "d3f6e01211777db2145d55fb51826eff0f9c1bfe315b142540973f35b626be35",
+      "extraction": ["data/extracted/mdlm2024/mdlm2024.md", "data/extracted/mdlm2024_p2/mdlm2024.md"],
+      "read_depth": "A: sections 3.2-3.5.1, 4.1-4.2, Tables 1, 8, 12",
+      "used_for": "Rao-Blackwellised NELBO; per-masked-token weight 1/(1-alpha_t) => divide by N not by #masked; SUBS (zero mask prob, carry-over unmasking); time conditioning optional"
+    },
+    {
+      "id": "X04",
+      "citation": "Min, Jiang, Xia, Zhao. Polyffusion: A Diffusion Model for Polyphonic Score Generation with Internal and External Controls. ISMIR 2023.",
+      "url": "https://arxiv.org/abs/2307.10304",
+      "pdf": "data/papers/polyffusion2023.pdf",
+      "pdf_sha256": "d118fc2ea8002d652a7dbf85b497152bab0a576b3420628deb17fac2d53bbe8f",
+      "extraction": ["data/extracted/polyffusion2023/polyffusion2023.md"],
+      "read_depth": "B: sections 3-4, Table 2 (main text only)",
+      "used_for": "music-specific follow-up that is continuous (UNet on 2x1128x128 piano roll, N=1000, 200k steps); inpainting scored by distribution similarity + listening test, confirming no exact-recovery benchmark exists"
+    }
+  ],
+  "local_measurements": {
+    "source": "data/bimmuda_4_4/windows.npz + windows.jsonl",
+    "splits": {"train": 2996, "val": 458, "test": 338, "onerepublic": 27},
+    "checks": {"artist_overlap_train_val": 0, "exact_duplicate_windows_train_val": 0},
+    "val_10pct_masking": {
+      "unigram_sample": {"token_acc": 0.251, "pitch_acc": 0.021, "ce_nats": 2.15},
+      "markov1": {"token_acc": 0.429, "pitch_acc": 0.035},
+      "copy_previous": {"token_acc": 0.439, "pitch_acc": 0.148, "ce_nats": 1.88},
+      "nearest_neighbour_window": {"token_acc": 0.527, "pitch_acc": 0.070},
+      "count_model_left_right_barpos": {"token_acc": 0.637, "pitch_acc": 0.035, "ce_nats": 1.76, "pitch_ce_nats": 3.82},
+      "diffusion_eval_smoke": {"token_acc": 0.693, "pitch_acc": 0.050, "source": "runs/eval_smoke/summary.csv"}
+    },
+    "baseline_run": {"params": 867456, "steps": 4700, "minutes_per_100_epochs": 0.67, "val_loss_nats_per_masked_token": 1.3585}
+  }
+}

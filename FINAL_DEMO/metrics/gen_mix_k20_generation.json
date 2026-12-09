@@ -1,0 +1,39 @@
+{
+  "config": {
+    "arch": "hybrid",
+    "width": 192,
+    "layers": 4,
+    "heads": 4,
+    "dropout": 0.1,
+    "steps": 128,
+    "vocab": 89,
+    "max_len": 256
+  },
+  "seed": 2026,
+  "n": 32,
+  "length": 64,
+  "temperature": 1.0,
+  "top_k": 20,
+  "sampler": "sample",
+  "repaired_invalid_holds": 18,
+  "metrics": {
+    "n_notes": 18.90625,
+    "invalid_holds": 0.0,
+    "nonempty": 1.0,
+    "density": 1.181640625,
+    "rest_fraction": 0.30810546875,
+    "pitch_min": 57.40625,
+    "pitch_max": 66.875,
+    "pitch_span": 9.46875,
+    "mean_duration": 0.6526271738863729,
+    "stepwise_ratio": 0.6492533937830558,
+    "repeat_ratio": 0.3590059915857045,
+    "mean_abs_interval": 2.2864726976576444,
+    "ngram_repetition": 0.36577868852459017,
+    "nearest_train_jaccard": 0.1616086829719165,
+    "exact_train_match": 0.0,
+    "nonempty_rate": 1.0,
+    "valid_rate": 1.0,
+    "n": 32
+  }
+}

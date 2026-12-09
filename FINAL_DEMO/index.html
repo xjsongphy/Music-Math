@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh"><head><meta charset="utf-8"><title>Pop Melody Diffusion - Final Demo</title>
+<style>
+ body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:1180px;margin:2rem auto;padding:0 1rem;color:#1c2430;background:#fafbfc}
+ h1{margin-bottom:.2rem} h2{margin-top:2.2rem;border-bottom:2px solid #d9e2ec;padding-bottom:.3rem}
+ .muted{color:#5b6b7c;font-size:.9rem;margin:.2rem 0 .6rem}
+ .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1rem}
+ .card{background:#fff;border:1px solid #e3e9f0;border-radius:10px;padding:1rem;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+ .card.wide{grid-column:1/-1} .card h3{margin:.1rem 0 .4rem;font-size:1rem}
+ .card img{width:100%;border-radius:6px;margin-top:.6rem;border:1px solid #eef2f7}
+ audio{width:100%;margin:.35rem 0} .row{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+ .files a{margin-right:.8rem;font-size:.85rem} .note{background:#fff7e6;border-left:4px solid #f0b429;padding:.7rem 1rem;border-radius:6px}
+ code{background:#eef2f7;padding:.1rem .3rem;border-radius:4px;font-size:.9em}
+</style></head><body>
+<h1>欧美流行单声部旋律 · 离散扩散最终演示</h1>
+<p class="muted">模型：Hybrid Conv+Transformer（重建 <code>tr_hybrid</code>；生成 <code>gen_mix</code>）。数据：BiMMuDa，OneRepublic 全部 holdout。音频为统一钢琴音色，BPM 110。</p>
+<div class="note"><b>建议先听：</b>纯生成 01、03、05、07；重建 01（普通 test）、04（Apologize）。全部为固定 seed 选出的代表样本，不是按听感/指标挑出的“最好”。</div>
+<h2>一、纯生成（32 条中的固定代表 12 条）</h2>
+<div class="grid">
+        <div class="card">
+          <h3>01. 纯生成 · k20 · run 2026 / sample 0</h3>
+          <p class="muted">notes 13 · density 0.81 · span 15 · stepwise 0.58 · repeat 0.33</p>
+          <audio controls preload="none" src="generated/01_k20_00/generated.wav"></audio>
+          <div class="files"><a href="generated/01_k20_00/generated.wav">WAV</a><a href="generated/01_k20_00/generated.mid">MIDI</a><a href="generated/01_k20_00/generated.png">piano roll</a></div>
+          <img src="generated/01_k20_00/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>02. 纯生成 · k20 · run 2026 / sample 1</h3>
+          <p class="muted">notes 38 · density 2.38 · span 2 · stepwise 1.00 · repeat 0.62</p>
+          <audio controls preload="none" src="generated/02_k20_01/generated.wav"></audio>
+          <div class="files"><a href="generated/02_k20_01/generated.wav">WAV</a><a href="generated/02_k20_01/generated.mid">MIDI</a><a href="generated/02_k20_01/generated.png">piano roll</a></div>
+          <img src="generated/02_k20_01/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>03. 纯生成 · k20 · run 2026 / sample 2</h3>
+          <p class="muted">notes 14 · density 0.88 · span 17 · stepwise 0.46 · repeat 0.15</p>
+          <audio controls preload="none" src="generated/03_k20_02/generated.wav"></audio>
+          <div class="files"><a href="generated/03_k20_02/generated.wav">WAV</a><a href="generated/03_k20_02/generated.mid">MIDI</a><a href="generated/03_k20_02/generated.png">piano roll</a></div>
+          <img src="generated/03_k20_02/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>04. 纯生成 · k20 · run 2026 / sample 3</h3>
+          <p class="muted">notes 18 · density 1.12 · span 12 · stepwise 0.53 · repeat 0.47</p>
+          <audio controls preload="none" src="generated/04_k20_03/generated.wav"></audio>
+          <div class="files"><a href="generated/04_k20_03/generated.wav">WAV</a><a href="generated/04_k20_03/generated.mid">MIDI</a><a href="generated/04_k20_03/generated.png">piano roll</a></div>
+          <img src="generated/04_k20_03/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>05. 纯生成 · k20 · run 2026 / sample 4</h3>
+          <p class="muted">notes 41 · density 2.56 · span 12 · stepwise 0.70 · repeat 0.25</p>
+          <audio controls preload="none" src="generated/05_k20_04/generated.wav"></audio>
+          <div class="files"><a href="generated/05_k20_04/generated.wav">WAV</a><a href="generated/05_k20_04/generated.mid">MIDI</a><a href="generated/05_k20_04/generated.png">piano roll</a></div>
+          <img src="generated/05_k20_04/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>06. 纯生成 · k20 · run 2026 / sample 5</h3>
+          <p class="muted">notes 14 · density 0.88 · span 14 · stepwise 0.54 · repeat 0.38</p>
+          <audio controls preload="none" src="generated/06_k20_05/generated.wav"></audio>
+          <div class="files"><a href="generated/06_k20_05/generated.wav">WAV</a><a href="generated/06_k20_05/generated.mid">MIDI</a><a href="generated/06_k20_05/generated.png">piano roll</a></div>
+          <img src="generated/06_k20_05/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>07. 纯生成 · k20 · run 2026 / sample 6</h3>
+          <p class="muted">notes 23 · density 1.44 · span 11 · stepwise 0.82 · repeat 0.41</p>
+          <audio controls preload="none" src="generated/07_k20_06/generated.wav"></audio>
+          <div class="files"><a href="generated/07_k20_06/generated.wav">WAV</a><a href="generated/07_k20_06/generated.mid">MIDI</a><a href="generated/07_k20_06/generated.png">piano roll</a></div>
+          <img src="generated/07_k20_06/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>08. 纯生成 · k20 · run 2026 / sample 7</h3>
+          <p class="muted">notes 12 · density 0.75 · span 9 · stepwise 0.64 · repeat 0.18</p>
+          <audio controls preload="none" src="generated/08_k20_07/generated.wav"></audio>
+          <div class="files"><a href="generated/08_k20_07/generated.wav">WAV</a><a href="generated/08_k20_07/generated.mid">MIDI</a><a href="generated/08_k20_07/generated.png">piano roll</a></div>
+          <img src="generated/08_k20_07/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>09. 纯生成 · k20 · run 2026 / sample 8</h3>
+          <p class="muted">notes 24 · density 1.50 · span 12 · stepwise 0.70 · repeat 0.13</p>
+          <audio controls preload="none" src="generated/09_k20_08/generated.wav"></audio>
+          <div class="files"><a href="generated/09_k20_08/generated.wav">WAV</a><a href="generated/09_k20_08/generated.mid">MIDI</a><a href="generated/09_k20_08/generated.png">piano roll</a></div>
+          <img src="generated/09_k20_08/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>10. 纯生成 · k20 · run 2026 / sample 9</h3>
+          <p class="muted">notes 19 · density 1.19 · span 12 · stepwise 0.50 · repeat 0.39</p>
+          <audio controls preload="none" src="generated/10_k20_09/generated.wav"></audio>
+          <div class="files"><a href="generated/10_k20_09/generated.wav">WAV</a><a href="generated/10_k20_09/generated.mid">MIDI</a><a href="generated/10_k20_09/generated.png">piano roll</a></div>
+          <img src="generated/10_k20_09/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>11. 纯生成 · k40 · run 2026 / sample 0</h3>
+          <p class="muted">notes 15 · density 0.94 · span 12 · stepwise 0.79 · repeat 0.50</p>
+          <audio controls preload="none" src="generated/11_k40_00/generated.wav"></audio>
+          <div class="files"><a href="generated/11_k40_00/generated.wav">WAV</a><a href="generated/11_k40_00/generated.mid">MIDI</a><a href="generated/11_k40_00/generated.png">piano roll</a></div>
+          <img src="generated/11_k40_00/generated.png" loading="lazy">
+        </div>
+        <div class="card">
+          <h3>12. 纯生成 · k40 · run 2026 / sample 1</h3>
+          <p class="muted">notes 38 · density 2.38 · span 2 · stepwise 1.00 · repeat 0.62</p>
+          <audio controls preload="none" src="generated/12_k40_01/generated.wav"></audio>
+          <div class="files"><a href="generated/12_k40_01/generated.wav">WAV</a><a href="generated/12_k40_01/generated.mid">MIDI</a><a href="generated/12_k40_01/generated.png">piano roll</a></div>
+          <img src="generated/12_k40_01/generated.png" loading="lazy">
+        </div></div>
+<h2>二、重建对比（reference / 缺失静音预览 / 模型重建）</h2>
+<div class="grid">
+        <div class="card wide">
+          <h3>01. 重建 · test_mid · Ode to Billie Joe · 50% masked</h3>
+          <div class="row">
+            <div><h4>reference</h4><audio controls preload="none" src="reconstruction/01_test_mid/reference/reference.wav"></audio></div>
+            <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/01_test_mid/noisy/noisy.wav"></audio></div>
+            <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/01_test_mid/prediction/prediction.wav"></audio></div>
+          </div>
+          <div class="files"><a href="reconstruction/01_test_mid/reference/reference.wav">ref WAV</a><a href="reconstruction/01_test_mid/prediction/prediction.wav">pred WAV</a><a href="reconstruction/01_test_mid/prediction/prediction.png">pred piano roll</a></div>
+        </div>
+        <div class="card wide">
+          <h3>02. 重建 · test_low · Foolish Games · 50% masked</h3>
+          <div class="row">
+            <div><h4>reference</h4><audio controls preload="none" src="reconstruction/02_test_low/reference/reference.wav"></audio></div>
+            <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/02_test_low/noisy/noisy.wav"></audio></div>
+            <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/02_test_low/prediction/prediction.wav"></audio></div>
+          </div>
+          <div class="files"><a href="reconstruction/02_test_low/reference/reference.wav">ref WAV</a><a href="reconstruction/02_test_low/prediction/prediction.wav">pred WAV</a><a href="reconstruction/02_test_low/prediction/prediction.png">pred piano roll</a></div>
+        </div>
+        <div class="card wide">
+          <h3>03. 重建 · test_high_noise · I&#x27;m Real (Murder Remix) · 90% masked</h3>
+          <div class="row">
+            <div><h4>reference</h4><audio controls preload="none" src="reconstruction/03_test_high_noise/reference/reference.wav"></audio></div>
+            <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/03_test_high_noise/noisy/noisy.wav"></audio></div>
+            <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/03_test_high_noise/prediction/prediction.wav"></audio></div>
+          </div>
+          <div class="files"><a href="reconstruction/03_test_high_noise/reference/reference.wav">ref WAV</a><a href="reconstruction/03_test_high_noise/prediction/prediction.wav">pred WAV</a><a href="reconstruction/03_test_high_noise/prediction/prediction.png">pred piano roll</a></div>
+        </div>
+        <div class="card wide">
+          <h3>04. 重建 · onerepublic_mid · Apologize (2008_05_1#0) · 50% masked</h3>
+          <div class="row">
+            <div><h4>reference</h4><audio controls preload="none" src="reconstruction/04_onerepublic_mid/reference/reference.wav"></audio></div>
+            <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/04_onerepublic_mid/noisy/noisy.wav"></audio></div>
+            <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/04_onerepublic_mid/prediction/prediction.wav"></audio></div>
+          </div>
+          <div class="files"><a href="reconstruction/04_onerepublic_mid/reference/reference.wav">ref WAV</a><a href="reconstruction/04_onerepublic_mid/prediction/prediction.wav">pred WAV</a><a href="reconstruction/04_onerepublic_mid/prediction/prediction.png">pred piano roll</a></div>
+        </div>
+        <div class="card wide">
+          <h3>05. 重建 · onerepublic_hard · Counting Stars (2014_05_3#0) · 50% masked</h3>
+          <div class="row">
+            <div><h4>reference</h4><audio controls preload="none" src="reconstruction/05_onerepublic_hard/reference/reference.wav"></audio></div>
+            <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/05_onerepublic_hard/noisy/noisy.wav"></audio></div>
+            <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/05_onerepublic_hard/prediction/prediction.wav"></audio></div>
+          </div>
+          <div class="files"><a href="reconstruction/05_onerepublic_hard/reference/reference.wav">ref WAV</a><a href="reconstruction/05_onerepublic_hard/prediction/prediction.wav">pred WAV</a><a href="reconstruction/05_onerepublic_hard/prediction/prediction.png">pred piano roll</a></div>
+        </div>
+        <div class="card wide">
+          <h3>06. 重建 · onerepublic_good · Apologize (2008_05_1#96) · 50% masked</h3>
+          <div class="row">
+            <div><h4>reference</h4><audio controls preload="none" src="reconstruction/06_onerepublic_good/reference/reference.wav"></audio></div>
+            <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/06_onerepublic_good/noisy/noisy.wav"></audio></div>
+            <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/06_onerepublic_good/prediction/prediction.wav"></audio></div>
+          </div>
+          <div class="files"><a href="reconstruction/06_onerepublic_good/reference/reference.wav">ref WAV</a><a href="reconstruction/06_onerepublic_good/prediction/prediction.wav">pred WAV</a><a href="reconstruction/06_onerepublic_good/prediction/prediction.png">pred piano roll</a></div>
+        </div></div>
+<h2>三、指标与限制</h2>
+<p>3 seeds test pooled/micro：10% 噪声 pitch <b>0.422±0.001</b>、token 0.699、note F1 0.372；50% pitch 0.342；90% 0.202。OneRepublic 10% pitch <b>0.520±0.026</b>。完整表见 <code>metrics/</code>。</p>
+<p>生成密度 1.17–1.18（真实 1.26），valid/nonempty 100%（修复后），无精确训练重复；转调/节奏 n-gram 最近邻 0.007，与留出真实数据 0.0071 同量级。统计接近不等于好听；主观听感请以本页音频为准。</p>
+<p>限制：精确音高恢复仍约 0.42@10%；生成音域/音程偏大；未纳入复合拍号与 8 小节；noisy 预览只是静音标记，不是扩散输入。</p>
+</body></html>

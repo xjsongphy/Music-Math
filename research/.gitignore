@@ -1,0 +1,10 @@
+.venv/
+data/
+runs/
+artifacts/
+__pycache__/
+*.pyc
+*.pt
+*.npz
+*.wav
+*.mid

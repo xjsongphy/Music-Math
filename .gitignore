@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+research/.venv/
+
+# Large data / checkpoints / audio (kept on disk, not in git)
+research/data/
+research/runs/
+research/artifacts/
+research/prototypes/event/runs/
+research/prototypes/event/examples/
+artifacts/gen_*/
+artifacts/recon_*/
+FINAL_DEMO/generated/
+FINAL_DEMO/reconstruction/
+archive/*.bundle
+
+# binaries
+*.pt
+*.npz
+*.wav
+*.mid
+*.midi

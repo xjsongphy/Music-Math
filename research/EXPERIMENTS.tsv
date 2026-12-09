@@ -1,0 +1,27 @@
+experiment_id	parent	hypothesis	data	config	seed	device_minutes	train_loss	val_loss	recon_pitch10	recon_token10	artifact	status	notes
+E000	-	roundtrip data	bimmuda_4_4	16-beat windows, 16th grid	2026	cpu	-	-	-	1.000	1.000	runs/roundtrip	done	reencode_equal=1.0, invalid_holds=0, 8 windows
+E001	E000	H3 baseline	bimmuda_4_4	Transformer 4x128, T=64, uniform-t CE, no reweight	2026	cuda 0.7	1.283	1.359	0.199	0.724	runs/baseline_s2026	done	val, one-step argmax; HOLD/REST dominate, pitch weak
+E002	E001	H4 overfit	bimmuda_4_4 32 windows	Transformer 4x128, 400 ep, lr1e-3	0	cuda 0.1	0.686	0.674	0.281	0.828	runs/overfit32	done	cannot memorize exact pitch under random masks -> optimization/representation issue
+E003	E001	H8 pitch weight	bimmuda_4_4	Transformer 4x160, T=64, CE + 4x pitch	2026	cuda 1.5	4.04	1.528	0.349	0.676	runs/grid_pw4	done	pitch up, token down
+E004	E003	H4 capacity	bimmuda_4_4	Transformer 6x192, T=64, CE +16x pitch	2026	cuda 3.4	10.3	1.874	~0.45 (val, T64 diag)	~0.55	runs/grid_pw16	done	overfits/overweights pitch; top3 improved
+E005	E001	H3 reweighting	bimmuda_4_4	Transformer 6x192, T=128, (T-t-1)/T, pw0	2026	cuda 3.3	0.284	1.138	0.287	0.743	runs/grid_rw_pw0	done	reweighting improves low-noise pitch and token
+E006	E005	H8 tradeoff	bimmuda_4_4	Transformer 6x192, T=128, reweight, pw2	2026	cuda 3.1	0.633	1.218	0.325	0.712	runs/grid_rw_pw2	done	balanced
+E007	E005	H8 tradeoff	bimmuda_4_4	Transformer 6x192, T=128, reweight, pw4	2026	cuda 3.4	0.942	1.343	0.375	0.685	runs/grid_rw_pw4	done	best pitch so far (no augmentation)
+E008	E007	H7 augmentation	bimmuda_4_4	Transformer 6x192, T=128, reweight, pw4, transpose +-2/5/7/12	2026	cuda 2.9	1.137	1.242	0.436	0.710	runs/grid_tr_pw4	done	transposition helps pitch (+0.06) and token
+E009	E000	H2 event representation	bimmuda_4_4 event	event (pitch,dur), 64 events, T=64, 1.31M Transformer	2026	cuda ~8	-	3.415	0.273 greedy / 0.178 sampled	-	prototypes/event	done	no low-noise gain; +0.059 @90% greedy
+E010	E008	H7 architecture	bimmuda_4_4	Transformer 8x256, 8 heads, T=128, reweight, pw4, transpose	2026	cuda pending	pending	pending	pending	pending	runs/tr_big	running	pending
+E011	E008	H7 architecture	bimmuda_4_4	TCN 6x192 dil 1-32, FiLM, T=128, reweight, pw4, transpose	2026	cuda pending	pending	pending	pending	pending	runs/tr_conv	pending	pending
+E012	E008	H7 architecture	bimmuda_4_4	Conv(3)+Transformer(4x192), T=128, reweight, pw4, transpose	2026	cuda pending	pending	pending	pending	pending	runs/tr_hybrid	pending	pending
+E013	E008	H7 architecture	bimmuda_4_4	Transformer 8x256 8 heads, T=128, reweight, pw4, transpose	2026	cuda 4.1	1.12	1.20	0.420	0.686	runs/tr_big	done	one-shot val 300; comparable to 6x192
+E014	E008	H7 architecture	bimmuda_4_4	TCN 6x192, FiLM, T=128, reweight, pw4, transpose	2026	cuda 2.1	1.24	1.29	0.375	0.660	runs/tr_conv	done	worse than transformer/hybrid; pitch CE 2.18
+E015	E008	H7 architecture	bimmuda_4_4	Conv(3)+Transformer(4x192), T=128, reweight, pw4, transpose	2026	cuda 3.0	1.13	1.23	0.426	0.693	runs/tr_hybrid	done	best; pitch CE 1.88 @10%
+E016	E015	full eval	bimmuda_4_4 hybrid	one-shot, 3 repeats, full splits	2026	cuda 0.5	-	-	0.239 (test 10%)	0.590	runs/hybrid_eval_oneshot	done	OneRepublic pitch 0.199@10, 0.330@25; Markov 0.038
+E017	E015	sampler	bimmuda_4_4 hybrid	confidence reveal, 3 repeats	2026	cuda 0.7	-	-	0.239 (test 10%)	0.581	runs/hybrid_eval_conf	done	similar to one-shot on full splits
+E018	E015	H7 generation	bimmuda_4_4 hybrid	reweight=none, pw0, transpose, hybrid	2026	cuda pending	pending	pending	pending	pending	runs/gen_none	running	generation-specific
+E019	E015	H7 generation	bimmuda_4_4 hybrid	reweight=mix, pw0, transpose, hybrid	2026	cuda pending	pending	pending	pending	pending	runs/gen_mix	pending	generation-specific
+E020	E018	H7 generation	bimmuda_4_4	gen_none (reweight=none, hybrid, pw0, transpose), best_token, sample temp1	2026	cuda 0.2	-	-	-	-	artifacts/gen_none_samples	done	density 1.36/rest .20/dur .67; close to real
+E021	E019	H7 generation	bimmuda_4_4	gen_mix (reweight=mix) + top-k sweep	2026	cuda 0.5	-	-	-	-	artifacts/gen_mix_k20,k40	done	k20: density1.18/span9.5/step .65; k40: density1.17/span11.6
+E022	E021	memory	bimmuda_4_4	32 samples, exact/token/interval NN	2026	cuda 0.1	-	-	-	-	runs/gen_report.json	done	exact 0; token NN .15-.16; interval NN .007 vs held-out real .0071
+E023	E015	H9 boundary	bimmuda_4_4_v2	hybrid, v2 data (leading HOLD→REST), same config/seed	2026	cuda 3.7	1.129	1.230	0.420	0.696	runs/hybrid_v2_eval	done	no gain vs v1 (0.423/0.700); rejected
+E024	E015	seeds	bimmuda_4_4	hybrid 3 seeds, test one-shot pooled	2026-2028	cuda 10	-	-	0.422±0.001	0.699±0.001	runs/seed_summary.json	done	note F1 0.372±0.003; 50% .342±.007; 90% .202±.006
+E025	E015	OneRepublic 3 seeds	bimmuda_4_4	hybrid 3 seeds, OneRepublic one-shot pooled	2026-2028	cuda 1	-	-	0.520±0.026	0.697	runs/tr_hybrid_s202*_or	done	25% .441, 50% .414, 90% .227
