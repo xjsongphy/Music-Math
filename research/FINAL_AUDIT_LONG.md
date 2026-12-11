@@ -17,7 +17,7 @@
 - [x] 架构负结果：Loop E040、TF-L2 E042、per-bar sparse E041。
 - [x] 层次化负结果：rhythm model E051；两个填音模式 E052/E053；真实节奏对照 E054；稀疏拒绝采样 E055。
 - [x] 失败与限制：`LONG_DEMO/RESULTS.md`、`research/HYPOTHESES.md` H18/H19/H20。
-- [ ] 最终 demo 重建（加入生成窗口图、渐进式 checkpoint）与 git 提交。
+- [x] 最终 demo 重建（加入生成窗口图、渐进式 checkpoint）、链接检查（121 links, 0 missing）与 git 提交 `68f742e`。
 
 ## 关键数值
 
