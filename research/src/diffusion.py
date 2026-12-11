@@ -156,13 +156,148 @@ class HybridDenoiser(nn.Module):
         return self.out(self.norm(hidden))
 
 
-ARCHS = {"transformer": Denoiser, "conv": ConvDenoiser, "hybrid": HybridDenoiser}
+
+class LoopDenoiser(nn.Module):
+    """Reuse a small Transformer core several times (parameter-efficient depth)."""
+
+    def __init__(self, width=192, layers=2, heads=4, dropout=0.1, max_len=256, loops=3):
+        super().__init__()
+        self.tok = nn.Embedding(VOCAB, width)
+        self.pos = nn.Embedding(max_len, width)
+        self.bar = nn.Embedding(16, width)
+        self.time = nn.Embedding(STEPS + 1, width)
+        layer = nn.TransformerEncoderLayer(width, heads, width * 4, dropout=dropout,
+                                           batch_first=True, activation="gelu", norm_first=True)
+        self.core = nn.TransformerEncoder(layer, layers, enable_nested_tensor=False)
+        self.loop = nn.Embedding(loops, width)
+        self.loops = loops
+        self.norm = nn.LayerNorm(width)
+        self.out = nn.Linear(width, VOCAB, bias=False)
+        self.max_len = max_len
+
+    def forward(self, tokens, time):
+        n = tokens.shape[1]
+        pos = torch.arange(n, device=tokens.device)
+        emb = self.tok(tokens) + self.pos(pos)[None] + self.bar(pos % 16)[None]             + self.time(time)[:, None]
+        for i in range(self.loops):
+            emb = self.core(emb + self.loop.weight[i][None, None, :])
+        return self.out(self.norm(emb))
+
+
+class SparseDenoiser(nn.Module):
+    """Local attention inside chunks + global attention over chunk summaries."""
+
+    def __init__(self, width=192, layers=2, heads=4, dropout=0.1, max_len=256,
+                 sparse_window=128):
+        super().__init__()
+        self.tok = nn.Embedding(VOCAB, width)
+        self.pos = nn.Embedding(max_len, width)
+        self.bar = nn.Embedding(16, width)
+        self.time = nn.Embedding(STEPS + 1, width)
+        self.local = nn.ModuleList([
+            nn.TransformerEncoderLayer(width, heads, width * 4, dropout=dropout,
+                                       batch_first=True, activation="gelu", norm_first=True)
+            for _ in range(layers)])
+        self.glob = nn.ModuleList([
+            nn.TransformerEncoderLayer(width, heads, width * 4, dropout=dropout,
+                                       batch_first=True, activation="gelu", norm_first=True)
+            for _ in range(layers)])
+        self.window = sparse_window
+        self.norm = nn.LayerNorm(width)
+        self.out = nn.Linear(width, VOCAB, bias=False)
+        self.max_len = max_len
+
+    def forward(self, tokens, time):
+        n = tokens.shape[1]
+        pos = torch.arange(n, device=tokens.device)
+        emb = self.tok(tokens) + self.pos(pos)[None] + self.bar(pos % 16)[None]             + self.time(time)[:, None]
+        pad = max(0, self.window - n % self.window)
+        if pad:
+            emb = torch.cat([emb, emb[:, -1:].expand(-1, pad, -1)], dim=1)
+        b, m, d = emb.shape
+        for loc, glo in zip(self.local, self.glob):
+            chunks = emb.reshape(b, m // self.window, self.window, d)
+            chunks = chunks.reshape(b * (m // self.window), self.window, d)
+            chunks = loc(chunks)
+            emb = chunks.reshape(b, m, d)
+            summary = emb.reshape(b, m // self.window, self.window, d).mean(2)
+            summary = glo(summary)
+            emb = emb + summary.repeat_interleave(self.window, dim=1)
+        emb = emb[:, :n]
+        return self.out(self.norm(emb))
+
+
+class MoEFFN(nn.Module):
+    def __init__(self, width, hidden, experts=2):
+        super().__init__()
+        self.gate = nn.Linear(width, experts)
+        self.experts = nn.ModuleList([
+            nn.Sequential(nn.Linear(width, hidden), nn.GELU(), nn.Linear(hidden, width))
+            for _ in range(experts)])
+
+    def forward(self, x):
+        logits = self.gate(x)
+        probs = torch.softmax(logits, dim=-1)
+        top = probs.argmax(-1)
+        out = 0.0
+        for i, expert in enumerate(self.experts):
+            out = out + torch.where((top == i)[..., None], expert(x) * probs[..., i:i+1], 0.0)
+        return out
+
+
+class MoEBlock(nn.Module):
+    def __init__(self, width, heads, dropout, experts=2):
+        super().__init__()
+        self.norm1 = nn.LayerNorm(width)
+        self.attn = nn.MultiheadAttention(width, heads, dropout=dropout, batch_first=True)
+        self.norm2 = nn.LayerNorm(width)
+        self.ffn = MoEFFN(width, width * 4, experts)
+        self.drop = nn.Dropout(dropout)
+
+    def forward(self, x, attn_mask=None):
+        h = self.norm1(x)
+        a, _ = self.attn(h, h, h, attn_mask=attn_mask, need_weights=False)
+        x = x + self.drop(a)
+        x = x + self.drop(self.ffn(self.norm2(x)))
+        return x
+
+
+class MoEDenoiser(nn.Module):
+    def __init__(self, width=192, layers=4, heads=4, dropout=0.1, max_len=256, experts=2):
+        super().__init__()
+        self.tok = nn.Embedding(VOCAB, width)
+        self.pos = nn.Embedding(max_len, width)
+        self.bar = nn.Embedding(16, width)
+        self.time = nn.Embedding(STEPS + 1, width)
+        self.blocks = nn.ModuleList([MoEBlock(width, heads, dropout, experts) for _ in range(layers)])
+        self.norm = nn.LayerNorm(width)
+        self.out = nn.Linear(width, VOCAB, bias=False)
+        self.max_len = max_len
+
+    def forward(self, tokens, time):
+        n = tokens.shape[1]
+        pos = torch.arange(n, device=tokens.device)
+        emb = self.tok(tokens) + self.pos(pos)[None] + self.bar(pos % 16)[None]             + self.time(time)[:, None]
+        for block in self.blocks:
+            emb = block(emb)
+        return self.out(self.norm(emb))
+
+
+ARCHS = {"transformer": Denoiser, "conv": ConvDenoiser, "hybrid": HybridDenoiser,
+         "loop": LoopDenoiser, "sparse": SparseDenoiser, "moe": MoEDenoiser}
 
 
 def build_model(cfg, device="cuda"):
     cls = ARCHS[cfg.get("arch", "transformer")]
-    model = cls(width=cfg["width"], layers=cfg["layers"], heads=cfg.get("heads", 4),
-                dropout=cfg.get("dropout", 0.1), max_len=cfg.get("max_len", 256))
+    kwargs = dict(width=cfg["width"], layers=cfg["layers"], heads=cfg.get("heads", 4),
+                  dropout=cfg.get("dropout", 0.1), max_len=cfg.get("max_len", 256))
+    if cls is LoopDenoiser:
+        kwargs["loops"] = cfg.get("loops", 3)
+    elif cls is SparseDenoiser:
+        kwargs["sparse_window"] = cfg.get("sparse_window", 128)
+    elif cls is MoEDenoiser:
+        kwargs["experts"] = cfg.get("experts", 2)
+    model = cls(**kwargs)
     return model.to(device)
 
 
@@ -256,13 +391,26 @@ def _fixed_losses(model, batch, t_value, device):
 def train_model(train_tokens, val_tokens, out_dir, epochs=40, batch=32, lr=3e-4,
                 seed=2026, steps=STEPS, width=128, layers=4, device="cuda",
                 log_every=1, max_minutes=None, pitch_weight=1.0, transpose=False,
-                arch="transformer", heads=4, dropout=0.1, reweight="m02"):
+                arch="transformer", heads=4, dropout=0.1, reweight="m02", max_len=256,
+                init_from=None, loops=3, experts=2, sparse_window=128):
     torch.manual_seed(seed)
     np.random.seed(seed)
     gen = torch.Generator().manual_seed(seed)
     cfg = dict(arch=arch, width=width, layers=layers, heads=heads, dropout=dropout,
-               steps=steps, vocab=VOCAB, max_len=256)
+               steps=steps, vocab=VOCAB, max_len=max_len, loops=loops, experts=experts,
+               sparse_window=sparse_window)
     model = build_model(cfg, device)
+    if init_from:
+        ckpt = torch.load(init_from, map_location="cpu", weights_only=True)
+        state = model.state_dict()
+        for k, v in ckpt.items():
+            if k in state and state[k].shape == v.shape:
+                state[k] = v
+            elif k == "pos.weight" and k in state:
+                n = min(len(v), len(state[k]))
+                state[k][:n] = v[:n]
+        model.load_state_dict(state)
+        print(f"initialized from {init_from}", flush=True)
     print("params", sum(p.numel() for p in model.parameters()), flush=True)
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(1, epochs))

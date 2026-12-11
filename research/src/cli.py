@@ -63,6 +63,8 @@ def cmd_train(a):
     cfg = dict(data=str(a.data), seed=a.seed, epochs=a.epochs, batch=a.batch,
                lr=a.lr, width=a.width, layers=a.layers, steps=STEPS, pitch_weight=a.pitch_weight,
                transpose=a.transpose, arch=a.arch, heads=a.heads, dropout=a.dropout, reweight=a.reweight,
+               max_len=a.max_len, init_from=str(a.init_from) if a.init_from else None,
+               loops=a.loops, experts=a.experts, sparse_window=a.sparse_window,
                window_steps=int(train_tokens[0].shape[0]), device=a.device)
     (out / "config.json").write_text(json.dumps(cfg, indent=2), encoding="utf8")
     print(json.dumps(cfg), flush=True)
@@ -70,7 +72,9 @@ def cmd_train(a):
                                  batch=a.batch, lr=a.lr, seed=a.seed, width=a.width,
                                  layers=a.layers, device=a.device, max_minutes=a.max_minutes,
                                  pitch_weight=a.pitch_weight, transpose=a.transpose,
-                                 arch=a.arch, heads=a.heads, dropout=a.dropout, reweight=a.reweight)
+                                 arch=a.arch, heads=a.heads, dropout=a.dropout, reweight=a.reweight,
+                                 max_len=a.max_len, init_from=a.init_from,
+                                 loops=a.loops, experts=a.experts, sparse_window=a.sparse_window)
     print("best checkpoint:", out / "best.pt", flush=True)
 
 
@@ -287,6 +291,11 @@ def main():
     p.add_argument("--transpose", action="store_true")
     p.add_argument("--arch", choices=["transformer", "conv", "hybrid"], default="transformer")
     p.add_argument("--reweight", choices=["m02", "none", "mix"], default="m02")
+    p.add_argument("--max-len", type=int, default=256)
+    p.add_argument("--init-from", type=Path)
+    p.add_argument("--loops", type=int, default=3)
+    p.add_argument("--experts", type=int, default=2)
+    p.add_argument("--sparse-window", type=int, default=128)
     p.add_argument("--heads", type=int, default=4)
     p.add_argument("--dropout", type=float, default=0.1)
     p.add_argument("--seed", type=int, default=2026)

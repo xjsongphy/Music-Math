@@ -91,7 +91,7 @@ def write_pianoroll(path, tokens, title="", grid=4):
             pitch[i] = cur
         else:
             cur = None
-    fig, ax = plt.subplots(figsize=(max(8, len(tokens) / 10), 4.2), dpi=120)
+    fig, ax = plt.subplots(figsize=(min(24, max(8, len(tokens) / 40)), 4.2), dpi=120)
     if np.isfinite(pitch).any():
         ax.plot(np.arange(len(tokens)), pitch, color="#2a6fdb", lw=1.2, alpha=0.85)
         onsets = tokens >= PITCH_BASE
@@ -109,14 +109,14 @@ def write_pianoroll(path, tokens, title="", grid=4):
     plt.close(fig)
 
 
-def export_case(out_dir, name, tokens, title="", total_beats=None, include_pianoroll=True):
+def export_case(out_dir, name, tokens, title="", total_beats=None, include_pianoroll=True, bpm=BPM):
     from representation import tokens_to_notes
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     notes, invalid = tokens_to_notes(tokens)
-    write_midi(out / f"{name}.mid", notes)
-    write_wav(out / f"{name}.wav", notes, total_beats=total_beats)
+    write_midi(out / f"{name}.mid", notes, bpm=bpm)
+    write_wav(out / f"{name}.wav", notes, bpm=bpm, total_beats=total_beats)
     if include_pianoroll:
         write_pianoroll(out / f"{name}.png", tokens, title or name)
     return dict(name=name, notes=len(notes), invalid_holds=invalid,

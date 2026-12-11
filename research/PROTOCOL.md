@@ -81,3 +81,15 @@ Round-trip is exact (`reencode_equal=1.0` on 8 random windows; 0 invalid HOLDs).
 - Invalid HOLDs are repaired to REST **after** sampling; repair count reported. All exported WAV/MIDI use repaired tokens.
 - Hyperparameters chosen by distance to real training moments (density, rest fraction, span, stepwise ratio, mean interval, repeat) plus diversity constraints (NN Jaccard, no exact matches), not by listening or by picking the best-looking sample.
 - Memory checks: exact train match, token 6-gram NN, transposition/rhythm interval 6-gram NN vs held-out real baseline.
+
+---
+
+## v2.0 long-sequence phase — 2026-12-11
+- Data: complete `_full.mid` songs only, contiguous windows; no cross-song splicing. Song-level artist-disjoint split inherited from `data/bimmuda_4_4/songs.csv`.
+- Windows: 64/128/256/512/1024 tokens, stride = L/2; leading HOLD trimmed to REST; min 8 onsets. Stats in each `data/bimmuda_long_*/stats.json`:
+  - 64: 8271/1056/861/92; 128: 4514/594/486/49; 256: 2364/312/252/25; 512: 1169/153/125/12; 1024: 484/59/49/5 (train/val/test/OneRepublic windows).
+- Model: same hybrid Conv+Transformer, T=128, position embedding extended to max_len=1024. Direct 1024 training first; progressive (256→512→1024) as fallback.
+- Generation: 1024 tokens at BPM 120 = 128 s (≈2:08); 10+ seeds; repair dangling HOLDs.
+- Long analysis: bar (16-token) chroma+rhythm+interval features, cosine self-similarity, lag profile (4/8/16/32 bars), high-similarity ratio, exact repeated musical bars (silence excluded), key stability per 8-bar chunk, quarter-wise local stats.
+- Reconstruction: one-shot x0 primary; token/pitch/note metrics overall and by quarter position; test/OneRepublic.
+- Logging: `history.json` is canonical; stdout `.log` is transient and deduplicated (see LOGGING.md).

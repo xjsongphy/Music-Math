@@ -16,8 +16,10 @@ from diffusion import STEPS, corrupt
 
 @torch.inference_mode()
 def reconstruct_batch(model, observed, hidden, start_time, generator=None,
-                      temperature=1.0, device="cuda", batch_size=256, mode="sample"):
+                      temperature=1.0, device="cuda", batch_size=None, mode="sample"):
     """Ancestral reverse sampling for a batch of equal-length windows."""
+    if batch_size is None:
+        batch_size = max(1, min(256, 16384 // max(1, observed.shape[1])))
     out = []
     for begin in range(0, len(observed), batch_size):
         obs = torch.as_tensor(observed[begin:begin + batch_size], dtype=torch.long, device=device)

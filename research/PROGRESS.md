@@ -81,3 +81,20 @@ test pooled/micro，one-shot，mean±std（3 seeds）：
 ### v2 边界实验（2026-12-09 23:10）
 - v2（窗口开头 HOLD→REST，511 个窗口）训练 hybrid，与 v1 模型在 v2 test 上差异 <0.005（pitch .420 vs .423，token .696 vs .700，F1 .367 vs .372）。判定无收益，最终保留 v1。
 - OneRepublic 3 seeds：10% pitch .520±.026、25% .441、50% .414、90% .227。
+
+## 长序列阶段（2026-12-11 开始）
+- 需求台账：`REQUIREMENTS_LOG.md`。硬目标约 2 分钟；参考 1024 token；直接/渐进训练优先。
+- 完整歌曲数据：286 首（train 227 / val 31 / test 26 / OneRepublic 2）；1024 窗口 train 484 / val 59 / test 49 / OneRepublic 5。
+- 已建 `data/bimmuda_long_{64,128,256,512,1024}`（连续完整歌曲窗口，非拼接；song-level split 不变）。
+- 1024 直接训练已启动：`runs/long_rec_1024`（Hybrid 4×192, batch 32, 300 epochs, m02, pw4, transpose）。
+- 新增：`src/long_data.py`、`src/long_analysis.py`、`src/long_gen.py`、`src/long_eval.py`。
+
+### 1024 训练中断与恢复（2026-12-11 21:25）
+- `runs/long_rec_1024` 在约 227/300 epoch 被后台终止；`best_pitch.pt`/`best_token.pt` 完整，`history.json` 已从终端日志重建（227 条）。
+- 校验：`load_model(best_pitch.pt)` 成功，max_len=1024，2.59M 参数。
+- 使用该 checkpoint 继续评估/生成；不再重复训练到 300（val pitch 已平台）。
+
+### 1024 重建结果（2026-12-11）
+test（one-shot，3 repeats）：pitch .715/.640/.519/.363/.266（10/25/50/75/90%），token .870/.838/.771/.674/.539，note F1 .653/.583/.464/.331/.235。
+结构：自相似矩阵相关 .974/.923/.822/.629/.377；调性匹配 .993→.823；但精确重复小节比例预测 .37→.12，明显低于目标 .465。
+OneRepublic：pitch .846@10%、.617@50%，结构相关 .987/.805。结论：局部音符与相似性结构可恢复，精确长程重复未恢复。

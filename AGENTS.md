@@ -2,9 +2,11 @@
 
 > 本文件合并了 `Pop_Melody_AutoResearch_Prompt.md`（任务书）、用户的历次补充要求、环境、数据、协议、当前结果与命令。
 > **以后只需先读本文件。** 细节与原始证据在 `research/` 下的分文档中，冲突时以本文件为准。
-> 最后更新：2026-12-09。
+> 最后更新：2026-12-11。
 >
-> **最终演示入口：`FINAL_DEMO/index.html`（浏览器打开，含纯生成与重建音频）。**
+> **当前阶段（2026-12-11）：长序列生成，硬目标约 2 分钟 / 参考 1024 token。**
+> 需求台账：`research/REQUIREMENTS_LOG.md`（每条用户消息先记录后执行）。
+> **最终演示入口：`FINAL_DEMO/index.html`（短序列阶段，含纯生成与重建音频）。**
 
 ---
 
@@ -48,6 +50,12 @@
 - 清单：`research/data/bimmuda_4_4/{windows.npz,windows.jsonl,songs.csv,stats.json}`。
 - 审计：113 个 section <4 音符、149 个非 4/4、19 个缺元数据、44 个过稀疏窗口。
 
+### 长序列数据（2026-12-11）
+- 完整 `_full.mid` 连续窗口；禁止跨歌拼接；song-level split 不变。
+- 1024 token：train 484 / val 59 / test 49 / OneRepublic 5 窗口（187/24/21/2 首）。
+- 64/128/256/512/1024 统计见 `research/data/bimmuda_long_*/stats.json`。
+- 1024 token @120 BPM ≈ 128 秒（约 2:08）。注意：64 token 是窗口长度，T=128 是扩散步数，两者不同。
+
 ## 5. 表示
 uint8 token：0 HOLD，1 REST，2 PAD，3 MASK，4..88 = MIDI 24..108 onset。
 Round-trip 精确（`reencode_equal=1.0`，无非法 HOLD）。
@@ -84,6 +92,16 @@ Round-trip 精确（`reencode_equal=1.0`，无非法 HOLD）。
 - 生成专用模型（reweight=mix, pw0, hybrid, top-k 20/40）密度 1.17–1.18（真实 1.26）；试听包 `artifacts/gen_mix_k20`、`gen_mix_k40`。
 - 记忆检查：0 精确重复；interval/rhythm 6-gram NN=0.007，与留出真实 val→train 0.0071 同量级。
 
+### 长序列阶段结果（2026-12-11）
+- 1024 token（64 小节，120 BPM ≈128 s）重建，test one-shot 3 repeats：
+  - pitch 0.715/0.640/0.519/0.363/0.266（10/25/50/75/90%），token 0.870/0.838/0.771/0.674/0.539，note F1 0.653/0.583/0.464/0.331/0.235。
+  - 自相似矩阵相关 0.974/0.923/0.822/0.629/0.377；调性匹配 0.993→0.823；精确重复小节比例预测 0.37→0.12（目标 0.465）。
+  - OneRepublic：pitch 0.846@10%、0.617@50%，结构相关 0.987/0.805。
+- 生成专用 1024 模型（reweight=mix, pw0）训练中；重建/生成 checkpoint 分开。
+- 架构候选已实现：Loop Transformer、局部+全局稀疏注意力、小 MoE；参数 0.57–0.97M（d128 smoke），待 1024 对照。
+- 显存允许 12–14GB，但数据只有 484 个 1024 窗口；扩容需看 train/val gap，不盲目放大。
+- 失败：rec 模型 m02/pw4 直接无条件生成密度 3.68、offdiag 0.78；已改用 pw0/mix 生成模型。
+
 ## 9. 常用命令（在 `research/` 下）
 ```sh
 PY=.venv/Scripts/python.exe
@@ -103,6 +121,8 @@ $PY src/cli.py generate --data data/bimmuda_4_4 --model runs/<id> --out artifact
 恢复训练：同一 `--out` 会新建目录；不要覆盖旧结果。checkpoint 在 `runs/<id>/best_pitch.pt`、`best_token.pt`。
 
 ## 10. 仓库与文档地图
+- 训练记录规范：`research/LOGGING.md`（history.json 为唯一曲线来源；.log 去重清理）。
+- 用户消息要点：`research/REQUIREMENTS_LOG.md`（先记录再执行）。
 - **仓库根**：`Music&Math/`（唯一 `.git`）；`research/data`、`research/runs`、`FINAL_DEMO/generated|reconstruction|models` 为本地大文件，不入库。
 - 旧嵌套仓库历史已打包到 `archive/research_history_2026-12-10.bundle`（备份，不参与日常 git）。
 - `AGENTS.md`（本文件，唯一入口）

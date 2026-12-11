@@ -25,3 +25,11 @@ E022	E021	memory	bimmuda_4_4	32 samples, exact/token/interval NN	2026	cuda 0.1	-
 E023	E015	H9 boundary	bimmuda_4_4_v2	hybrid, v2 data (leading HOLD→REST), same config/seed	2026	cuda 3.7	1.129	1.230	0.420	0.696	runs/hybrid_v2_eval	done	no gain vs v1 (0.423/0.700); rejected
 E024	E015	seeds	bimmuda_4_4	hybrid 3 seeds, test one-shot pooled	2026-2028	cuda 10	-	-	0.422±0.001	0.699±0.001	runs/seed_summary.json	done	note F1 0.372±0.003; 50% .342±.007; 90% .202±.006
 E025	E015	OneRepublic 3 seeds	bimmuda_4_4	hybrid 3 seeds, OneRepublic one-shot pooled	2026-2028	cuda 1	-	-	0.520±0.026	0.697	runs/tr_hybrid_s202*_or	done	25% .441, 50% .414, 90% .227
+E030	long	H10 data	bimmuda_full	six continuous window lengths 64-1024, full songs	-	-	-	-	-	-	data/bimmuda_long_*	done	1024 train/val/test/OneRep 484/59/49/5
+E031	E030	H10 direct 1024	bimmuda_long_1024	Hybrid 4x192, T=128, m02, pw4, transpose, max_len=1024	2026	cuda ~10	pending	pending	pending	pending	runs/long_rec_1024	running	300 epochs, batch 32
+E032	E031	H13 generation probe	bimmuda_long_1024	long_rec_1024 best_pitch, all-MASK, top-k20	2026	cuda 0.2	-	-	-	-	runs/long_gen_probe	done	failure: density 3.68, offdiag .78; needs pw0/mix generation model
+E033	E030	H10 window scaling	bimmuda_long_64	full-song 64-token baseline, same hybrid/m02/pw4/transpose	2026	cuda pending	pending	pending	pending	pending	runs/long_rec_64	pending	planned for fair 64 vs 1024 comparison
+E034	E031	H10 interruption	bimmuda_long_1024	1024 hybrid m02/pw4/transpose; process stopped ~epoch 227	2026	cuda 7.3	0.75	0.82	0.996 CE	-	runs/long_rec_1024	partial	checkpoint valid; history reconstructed from log
+E035	E031	H14 architecture	bimmuda_long_1024	Loop Transformer (2-layer core, 3 loops, d192), same budget	2026	cuda pending	pending	pending	pending	pending	runs/arch_loop	pending	planned; params small
+E036	E031	H15 architecture	bimmuda_long_1024	Sparse local+global attention, d192	2026	cuda pending	pending	pending	pending	pending	runs/arch_sparse	pending	planned
+E037	E031	H16 architecture	bimmuda_long_1024	Small MoE (2-4 experts, top1/2), d192	2026	cuda pending	pending	pending	pending	pending	runs/arch_moe	pending	planned; data may be insufficient

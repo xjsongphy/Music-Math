@@ -46,3 +46,41 @@ Format: H-id [status] hypothesis → experiment → evidence → decision.
   - 50%: 0.343 vs 0.342, token 0.625 vs 0.625, F1 0.318 vs 0.316
   - 90%: 0.203 vs 0.203, token 0.483 vs 0.479, F1 0.204 vs 0.202
 - Decision: no material gain; keep v1 for final results. v2 retained as an audit artifact.
+
+## H10 [open] Direct 1024-token training learns usable long-range structure
+- Data has 484 train windows / 187 songs; direct model may underfit or over-repeat.
+- Predict: val pitch CE improves, but generated self-similarity may collapse to loops; compare lag profile and high-sim ratio to real test.
+- Kill criterion: if 10-sample pitch/density is far from real and lag16/lag32 exceed real with no phrase variation, switch to progressive or segmented generation.
+
+## H11 [open] Progressive 256→512→1024 beats direct training
+- Start from 256 model (more windows), expand positional embeddings, fine-tune at 512/1024.
+- Compare with direct 1024 at equal wall-clock/epochs.
+
+## H12 [open] Real long-range structure is partly recoverable under masking
+- Evaluate 1024 test windows at 10–90% masking; compare pitch accuracy by quarter and structure metrics of reconstructions.
+- Distinguish local note recovery from structure recovery.
+
+## H13 [confirmed for short; probing long] Reconstruction objective is unsuitable for unconditional generation
+- Probe: `long_rec_1024` best_pitch at 1024 all-MASK -> density 3.68, rest 0.024, span 38, offdiag 0.778, high-sim 0.211, key share 1.0.
+- Real 1024 test: density 0.80, rest 0.377, span 18.3, offdiag 0.273, high-sim 0.032.
+- Decision: train a separate long generation model with reweight=mix, pw0, same architecture; keep rec model for reconstruction.
+
+## H12 [confirmed, nuanced] Long-range structure is partly recoverable; exact repetition is not
+- 1024 test (one-shot, 3 repeats): pitch .715/.640/.519/.363/.266 at 10/25/50/75/90%; token .870/.838/.771/.674/.539; note F1 .653/.583/.464/.331/.235.
+- Structure vs reference: self-sim corr .974/.923/.822/.629/.377; key-match .993/.966/.905/.878/.823; lag-profile MAE .009/.022/.044/.105/.279.
+- Exact duplicate-bar ratio: prediction .366/.250/.114/.061/.119 vs target .465/.465/.465/.465/.465. Model recovers similarity geometry but **under-reproduces exact repeated bars**.
+- OneRepublic 1024: pitch .846@10%, .617@50%; struct corr .987/.805; key match 1.0.
+- Decision: report local note recovery and structure recovery separately; don't claim exact long-term repetition recovery.
+
+## H14 [open] Loop Transformer improves depth per parameter on small long-melody data
+- 2-layer core reused 3–4 times with loop embeddings; params ~<1M, effective depth 6–8.
+- Predict: better long-range than 4-layer baseline at equal/lower params; test val pitch CE + structure.
+- Kill: no val gain after matched wall-clock.
+
+## H15 [open] Local/global sparse attention is better suited to 1024-token melody
+- Local windows (e.g., 128) + global summary tokens; lower attention cost, stronger locality.
+- Risk: loses long-range; compare lag16/32 and structure correlation.
+
+## H16 [open] Small MoE is viable with 484 windows
+- 2–4 experts, top-1/top-2, small d; params increase; data may be insufficient.
+- Predict overfitting/no gain; record as negative if so.
