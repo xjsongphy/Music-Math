@@ -145,7 +145,10 @@ def generation_metrics(tokens_list, train_windows, rng_seed=0):
         stats["exact_train_match"] = int(any(np.array_equal(tokens, w) for w in train_windows))
         rows.append(stats)
     keys = [k for k in rows[0] if isinstance(rows[0][k], (int, float))]
-    agg = {k: float(np.nanmean([r[k] for r in rows])) for k in keys}
+    agg = {}
+    for k in keys:
+        vals = [r[k] for r in rows if isinstance(r.get(k), (int, float))]
+        agg[k] = float(np.mean(vals)) if vals else None
     agg["nonempty_rate"] = float(np.mean([r["nonempty"] for r in rows]))
     agg["valid_rate"] = float(np.mean([r["invalid_holds"] == 0 for r in rows]))
     agg["n"] = len(rows)

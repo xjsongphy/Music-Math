@@ -35,6 +35,9 @@ def summarize(tokens):
         dup=float(np.mean([x["duplicate_ratio"] for x in ls])),
         motif=float(np.mean([x["motif4_repetition"] for x in ls])),
         nonempty=float(np.mean([m["nonempty"] for m in ms])),
+        density_std=float(np.std([m["density"] for m in ms])),
+        rest_std=float(np.std([m["rest_fraction"] for m in ms])),
+        silent_rate=float(np.mean([m["density"] < 0.15 for m in ms])),
     )
     d = 0.0
     for k, w in (("density", 1.5), ("rest", 1.0), ("stepwise", 1.0),
@@ -44,6 +47,7 @@ def summarize(tokens):
         d += w * abs(out[k] - target) / max(1e-6, abs(target))
     if out["span"] is not None:
         d += abs(out["span"] - REAL["span"]) / REAL["span"]
+    d += 2.0 * out["density_std"] + 2.0 * out["silent_rate"]
     out["distance"] = float(d)
     return out
 

@@ -12,7 +12,7 @@ import torch
 from data import load_windows
 from diffusion import STEPS, generate_batch, load_model
 from evaluate import generation_metrics
-from metrics import interval_grams, nearest_interval_match
+from metrics import interval_grams, melody_stats, nearest_interval_match
 from long_analysis import plot_similarity, report
 from render import export_case
 from representation import repair_holds
@@ -33,6 +33,9 @@ def main():
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--export", type=int, default=10)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--min-density", type=float, default=0.25)
+    ap.add_argument("--max-rest", type=float, default=0.80)
+    ap.add_argument("--max-attempts", type=int, default=40)
     a = ap.parse_args()
     model, cfg = load_model(a.model / a.checkpoint, a.device)
     train, _ = load_windows(a.data, "train")
@@ -40,21 +43,30 @@ def main():
     (a.out / "audio").mkdir(exist_ok=True)
     (a.out / "similarity").mkdir(exist_ok=True)
     tokens, long_rows, raw_invalid = [], [], 0
-    for i in range(a.n):
-        gen = torch.Generator().manual_seed(a.seed * 1000 + i)
+    attempts = rejected = 0
+    while len(tokens) < a.n and attempts < a.max_attempts:
+        gen = torch.Generator().manual_seed(a.seed * 1000 + attempts)
         tok = generate_batch(model, 1, a.length, STEPS, generator=gen,
                              temperature=a.temperature, mode=a.sampler,
                              device=a.device, top_k=a.top_k)[0].astype(np.uint8)
         fixed, bad = repair_holds(tok)
+        attempts += 1
+        stats = melody_stats(fixed)
+        if stats["density"] < a.min_density or stats["rest_fraction"] > a.max_rest:
+            rejected += 1
+            continue
+        i = len(tokens)
         raw_invalid += bad
         tokens.append(fixed)
         long_rows.append(report(fixed))
         if i < a.export:
             d = a.out / "audio" / f"{i:02d}"
-            export_case(d, "generated", fixed, title=f"long generated seed {a.seed*1000+i}",
+            export_case(d, "generated", fixed, title=f"long generated seed {a.seed*1000+attempts-1}",
                         total_beats=a.length / 4, bpm=a.bpm)
             plot_similarity(fixed, a.out / "similarity" / f"{i:02d}.png",
-                            title=f"generated sample {i} (seed {a.seed*1000+i})")
+                            title=f"generated sample {i} (seed {a.seed*1000+attempts-1})")
+    if len(tokens) < a.n:
+        print(f"warning: only {len(tokens)} healthy samples after {attempts} attempts")
     np.savez_compressed(a.out / "generated.npz", tokens=np.stack(tokens))
     metrics, per = generation_metrics(tokens, train)
     train_interval = [set(interval_grams(t)) for t in train]
@@ -67,7 +79,8 @@ def main():
         long_agg[key] = float(np.mean(vals)) if vals else None
     summary = dict(config=cfg, seed=a.seed, n=a.n, length=a.length, bpm=a.bpm,
                    top_k=a.top_k, sampler=a.sampler, temperature=a.temperature,
-                   raw_invalid_holds=raw_invalid, metrics=metrics, long=long_agg)
+                   raw_invalid_holds=raw_invalid, attempts=attempts, rejected=rejected,
+                   metrics=metrics, long=long_agg)
     (a.out / "generation.json").write_text(json.dumps(summary, indent=2), encoding="utf8")
     (a.out / "per_sample.json").write_text(json.dumps(per, indent=1), encoding="utf8")
     (a.out / "long_per_sample.json").write_text(json.dumps(long_rows, indent=1), encoding="utf8")

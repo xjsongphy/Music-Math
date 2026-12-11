@@ -6,7 +6,8 @@
 >
 > **当前阶段（2026-12-11）：长序列生成，硬目标约 2 分钟 / 参考 1024 token。**
 > 需求台账：`research/REQUIREMENTS_LOG.md`（每条用户消息先记录后执行）。
-> **最终演示入口：`FINAL_DEMO/index.html`（短序列阶段，含纯生成与重建音频）。**
+> **当前长序列演示入口：`LONG_DEMO/index.html`（1024 token ≈2 分钟，含纯生成、重建与自相似矩阵）。**
+> 短序列阶段演示：`FINAL_DEMO/index.html`。
 
 ---
 

@@ -289,7 +289,7 @@ def main():
     p.add_argument("--layers", type=int, default=4)
     p.add_argument("--pitch-weight", type=float, default=1.0)
     p.add_argument("--transpose", action="store_true")
-    p.add_argument("--arch", choices=["transformer", "conv", "hybrid"], default="transformer")
+    p.add_argument("--arch", choices=["transformer", "conv", "hybrid", "loop", "sparse", "moe"], default="transformer")
     p.add_argument("--reweight", choices=["m02", "none", "mix"], default="m02")
     p.add_argument("--max-len", type=int, default=256)
     p.add_argument("--init-from", type=Path)

@@ -33,3 +33,5 @@ E034	E031	H10 interruption	bimmuda_long_1024	1024 hybrid m02/pw4/transpose; proc
 E035	E031	H14 architecture	bimmuda_long_1024	Loop Transformer (2-layer core, 3 loops, d192), same budget	2026	cuda pending	pending	pending	pending	pending	runs/arch_loop	pending	planned; params small
 E036	E031	H15 architecture	bimmuda_long_1024	Sparse local+global attention, d192	2026	cuda pending	pending	pending	pending	pending	runs/arch_sparse	pending	planned
 E037	E031	H16 architecture	bimmuda_long_1024	Small MoE (2-4 experts, top1/2), d192	2026	cuda pending	pending	pending	pending	pending	runs/arch_moe	pending	planned; data may be insufficient
+E038	E037	H17 generation	bimmuda_long_1024	long_gen_1024 best_token, temp1 top-k20, 10 seeds	2026	cuda 2.0	-	-	-	-	artifacts/long_gen_final	done	density .783/rest .457/offdiag .316; valid 100%; motif0
+E039	E038	H17 structured	bimmuda_long_1024	motif-conditioned ABAB, fix 4/16 blocks, inpaint rest	2026	cuda 0.5	-	-	-	-	artifacts/long_gen_struct	failed	nonempty 70%, offdiag .054; rejected as final

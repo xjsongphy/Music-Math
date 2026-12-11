@@ -84,3 +84,9 @@ Format: H-id [status] hypothesis → experiment → evidence → decision.
 ## H16 [open] Small MoE is viable with 484 windows
 - 2–4 experts, top-1/top-2, small d; params increase; data may be insufficient.
 - Predict overfitting/no gain; record as negative if so.
+
+## H17 [confirmed] Direct 1024 generation: local quality good, exact motif repetition absent
+- 10 healthy seeds: density .783 vs real .939; span 19.4 vs 17.7; offdiag .316 vs .283; lag16 .315 vs .308; high-sim .012 vs .034.
+- Exact duplicate ratio .066 vs real .465; motif4 rep 0 vs .275.
+- Motif-conditioned ABAB injection failed (nonempty 70%, offdiag .054, motif4 .04) due silent motifs/inpainting collapse.
+- Decision: report direct generation as the learned result; do not claim long-range repetition recovery. Structure-conditioned variant is a negative result.

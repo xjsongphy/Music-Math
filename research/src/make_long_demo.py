@@ -53,7 +53,7 @@ def main():
     if (a.pack / "index.csv").exists():
         for r in csv.DictReader((a.pack / "index.csv").open(encoding="utf8")):
             src = a.pack / r["folder"]
-            dst = out / "reconstruction" / r["folder"].split("/")[-2] / r["folder"].split("/")[-1]
+            dst = out / "reconstruction" / r["folder"]
             for stem in ("reference", "noisy", "prediction"):
                 copy_files(src / stem, dst / stem, [f"{stem}.wav", f"{stem}.mid", f"{stem}.png"])
             rec_cards.append(dict(r, dir=str(dst.relative_to(out)).replace("\\", "/")))
