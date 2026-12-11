@@ -48,6 +48,11 @@
     "high_sim_ratio": 0.011954365079365079,
     "exact_duplicate_bars": 3.6,
     "longest_exact_run": 1.0,
-    "key_mode_share": 0.9800000000000001
+    "key_mode_share": 0.9800000000000001,
+    "motif4_repetition": 0.0,
+    "motif4_contour_repetition": 0.0,
+    "motif4_fuzzy_repetition": 0.0,
+    "motif4_rhythm_repetition": 0.0,
+    "duplicate_ratio": 0.06588440320105549
   }
 }

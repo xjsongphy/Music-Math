@@ -52,9 +52,11 @@ Format: H-id [status] hypothesis → experiment → evidence → decision.
 - Predict: val pitch CE improves, but generated self-similarity may collapse to loops; compare lag profile and high-sim ratio to real test.
 - Kill criterion: if 10-sample pitch/density is far from real and lag16/lag32 exceed real with no phrase variation, switch to progressive or segmented generation.
 
-## H11 [open] Progressive 256→512→1024 beats direct training
-- Start from 256 model (more windows), expand positional embeddings, fine-tune at 512/1024.
-- Compare with direct 1024 at equal wall-clock/epochs.
+## H11 [confirmed] Progressive 512→1024 beats direct 1024 at lower cost
+- Init 1024 model from the 512 checkpoint (pos rows copied for 0–511), 150 epochs at lr 1.5e-4.
+- val 10% pitch .701 vs direct .676; test 10% pitch .755 / token .887 / F1 .696 / struct .978 (direct .715/.870/.653/.974).
+- 50%: .531 vs .519; 90%: .272 vs .266. No test-based selection: progressive also wins on validation.
+- Decision: use `runs/long_prog_1024` as the reconstruction checkpoint; keep direct run as comparison.
 
 ## H12 [open] Real long-range structure is partly recoverable under masking
 - Evaluate 1024 test windows at 10–90% masking; compare pitch accuracy by quarter and structure metrics of reconstructions.
@@ -66,10 +68,10 @@ Format: H-id [status] hypothesis → experiment → evidence → decision.
 - Decision: train a separate long generation model with reweight=mix, pw0, same architecture; keep rec model for reconstruction.
 
 ## H12 [confirmed, nuanced] Long-range structure is partly recoverable; exact repetition is not
-- 1024 test (one-shot, 3 repeats): pitch .715/.640/.519/.363/.266 at 10/25/50/75/90%; token .870/.838/.771/.674/.539; note F1 .653/.583/.464/.331/.235.
-- Structure vs reference: self-sim corr .974/.923/.822/.629/.377; key-match .993/.966/.905/.878/.823; lag-profile MAE .009/.022/.044/.105/.279.
-- Exact duplicate-bar ratio: prediction .366/.250/.114/.061/.119 vs target .465/.465/.465/.465/.465. Model recovers similarity geometry but **under-reproduces exact repeated bars**.
-- OneRepublic 1024: pitch .846@10%, .617@50%; struct corr .987/.805; key match 1.0.
+- Progressive 1024 (best model) test 3 repeats: pitch .750/.681/.542/.386/.270 at 10/25/50/75/90%; token .886/.851/.782/.679/.550; note F1 .692/.621/.489/.348/.241.
+- Structure vs reference: self-sim corr .977/.932/.830/.656/.386; exact duplicate-bar ratio .386/.274/.126/.057/.093 vs target .465.
+- OneRepublic: pitch .864/.753/.648/.426/.276; token .906/.844/.777/.650/.522; F1 .803/.686/.581/.379/.249; struct .988/.935/.822/.626/.367.
+- The model recovers similarity geometry and improves with progressive training, but **under-reproduces exact repeated bars**.
 - Decision: report local note recovery and structure recovery separately; don't claim exact long-term repetition recovery.
 
 ## H14 [open] Loop Transformer improves depth per parameter on small long-melody data
@@ -90,3 +92,42 @@ Format: H-id [status] hypothesis → experiment → evidence → decision.
 - Exact duplicate ratio .066 vs real .465; motif4 rep 0 vs .275.
 - Motif-conditioned ABAB injection failed (nonempty 70%, offdiag .054, motif4 .04) due silent motifs/inpainting collapse.
 - Decision: report direct generation as the learned result; do not claim long-range repetition recovery. Structure-conditioned variant is a negative result.
+
+## H14 [rejected] Loop Transformer on 484 windows
+- Loop d192 core2×4, 80 epochs: val pitch CE ~2.59 at 10% vs baseline ~1.0; no recovery.
+- Param-matched Transformer d192 L2 control, 80 epochs: val pitch CE 2.82; test 10% pitch .136/token .401/F1 .112 (50% .156/.377; 90% .152/.350).
+- Decision: reject both; the 4-layer Hybrid (test 10% .715/.870/.653) remains best. Depth, not looping, matters at this scale.
+
+## H15 [revised, rejected] Sparse per-bar summaries
+- Original SparseDenoiser had only 8 chunk summaries for 1024 tokens; survey (Museformer) argues for 64 per-bar summaries and lag links.
+- Revised implementation: local window 128 + 64 per-bar summaries (d192 L3); E041, 80 epochs.
+- Result: val pitch CE 2.34; test 10% pitch .231/token .593/F1 .197; 50% .205/.575/.189; 90% .209/.496/.172; structure corr .937/.665/.391. Still far below the global 4-layer Hybrid.
+- Decision: reject; sparse locality loses long-range note accuracy even when structure correlation looks high.
+
+## H16 [pending/negative expected] Small MoE
+- Survey: MoE advantage grows with scale; 484 windows far below that regime; current MoE computes all experts and has no load-balance loss.
+- Decision: run only as labelled negative control if budget; do not scale.
+
+## H18 [confirmed] Exact-token repetition understates the direct-generation gap, but the gap is real
+- Added transposition-invariant 4-bar motif metrics with identical rhythm: contour-exact, fuzzy (interval tolerance 2), and rhythm-only onset pattern.
+- Real 1024 test: fuzzy .330, contour .328, rhythm .358, exact .275.
+- Direct 1024 generation (10 samples): fuzzy 0.000, contour 0.000, rhythm 0.000, exact 0.000.
+- Conclusion: the failure is not only pitch mismatch; sampled 2-minute melodies contain **no repeated 4-bar rhythmic motif at all**. This motivates hierarchical rhythm planning.
+
+## H19 [rejected as final] Rhythm-first hierarchical generation
+- Stage 1 rhythm diffusion (1024, d192 L4, mix, 200ep): val token CE .233, but unconditional samples are too dense:
+  onset .36–.46 (real .248), rest .10–.29 (real .39); logit bias −0.1 gives ~.31 mean but bimodal (.04 or .25–.37).
+- Stage 1 also has **no 4-bar rhythm-motif repetition** (≈0), same failure as direct generation.
+- Stage 2 pitch infill: masking all onsets with the reconstruction model collapses to HOLD/REST (density ≈0, hundreds invalid HOLDs).
+  Constraining onset positions to pitch tokens fixes density:
+  - `confidence` fill becomes mechanically repetitive: density 1.25, offdiag .638, high-sim .485, 17.3 exact-duplicate bars.
+  - `sample` fill restores natural structure (offdiag .387, high-sim .027, exact-dup 1.6 bars) but density 1.25,
+    rest .288, span 34.8, interval 4.64 — local melody too dense/wide.
+- Decision: keep two-stage code and results as a negative study. Direct 1024 generation remains the final generated deliverable.
+  Hierarchy improves neither rhythm repetition nor local pitch realism at this data scale.
+
+## H20 [rejected] Progressive generation (512→1024) improves 2-minute generation
+- Init `long_gen_1024` from the 512 generation checkpoint; 150 ep, mix/pw0.
+- 10 samples temp1 top-k20: density .596 (real .939), rest .508, span 16.0, stepwise .664,
+  offdiag .232 (too low), high-sim .084, exact-dup .228.
+- Worse than direct 1024 generation on density/structure calibration; direct remains final.

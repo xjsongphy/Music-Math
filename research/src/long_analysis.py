@@ -108,6 +108,52 @@ def quarter_stats(tokens):
     return out
 
 
+def _chunk_signatures(tokens, n_bars=4):
+    """Four-bar note signatures: (rhythm, interval sequence) in grid units."""
+    t = np.asarray(tokens)
+    sigs = []
+    for i in range(max(0, len(t) // BAR_STEPS - n_bars + 1)):
+        sub = t[i * BAR_STEPS:(i + n_bars) * BAR_STEPS]
+        notes, _ = tokens_to_notes(sub, grid=4)
+        if len(notes) < 4:
+            continue
+        rhythm = tuple((int(round(n.start * 4)), max(1, int(round(n.duration * 4))))
+                       for n in notes)
+        intervals = tuple(int(b.pitch) - int(a.pitch) for a, b in zip(notes, notes[1:]))
+        sigs.append((rhythm, intervals))
+    return sigs
+
+
+def motif_repetition(tokens, tolerance=2):
+    """Fraction of 4-bar chunks with an earlier rhythm+contour match.
+
+    Exact tokens are stricter than a transposition-invariant contour match;
+    tolerance allows small melodic variation while keeping rhythm identical.
+    """
+    sigs = _chunk_signatures(tokens)
+    fuzzy = 0
+    contour = 0
+    rhythm = 0
+    on = [tuple(s[0][i][0] for i in range(len(s[0]))) for s in sigs]
+    for j, (r_j, iv_j) in enumerate(sigs):
+        f = c = False
+        for i in range(j):
+            r_i, iv_i = sigs[i]
+            if r_i != r_j or len(iv_i) != len(iv_j):
+                continue
+            if iv_i == iv_j:
+                c = True
+            if all(abs(a - b) <= tolerance for a, b in zip(iv_i, iv_j)):
+                f = True
+            if f and c:
+                break
+        fuzzy += f
+        contour += c
+        rhythm += any(on[i] == on[j] and len(sigs[i][1]) == len(iv_j) for i in range(j))
+    n = max(1, len(sigs))
+    return fuzzy / n, contour / n, rhythm / n, len(sigs)
+
+
 def report(tokens):
     s = similarity(tokens)
     n = len(s)
@@ -122,11 +168,16 @@ def report(tokens):
         if all(any(int(t) >= PITCH_BASE for t in b) for b in bars):
             chunks.append(tuple(np.concatenate(bars)))
     motif_rep = 1.0 - len(set(chunks)) / max(1, len(chunks)) if chunks else 0.0
+    fuzzy_rep, contour_rep, rhythm_rep, n_chunks = motif_repetition(tokens)
     out = dict(
         offdiag_mean=float(upper.mean()), offdiag_std=float(upper.std()),
         high_sim_ratio=float((upper >= 0.90).mean()),
         long_high_sim_ratio=float((far >= 0.90).mean()) if len(far) else None,
         motif4_repetition=float(motif_rep),
+        motif4_contour_repetition=float(contour_rep),
+        motif4_fuzzy_repetition=float(fuzzy_rep),
+        motif4_rhythm_repetition=float(rhythm_rep),
+        motif4_chunks=int(n_chunks),
         duplicate_ratio=float(rep["exact_duplicate_bars"] / max(1, rep["n_musical_bars"])),
         unique_bar_ratio=float(rep["unique_bars"] / max(1, rep["n_musical_bars"])),
         **lag_values(s), **rep, **key_stability(tokens),

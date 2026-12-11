@@ -11,7 +11,9 @@ from data import load_windows
 from long_analysis import plot_similarity, report, similarity
 
 KEYS = ["offdiag_mean", "lag4", "lag8", "lag16", "lag32", "high_sim_ratio",
-        "exact_duplicate_bars", "duplicate_ratio", "unique_bar_ratio", "motif4_repetition", "long_high_sim_ratio", "silent_bar_ratio", "key_mode_share",
+        "exact_duplicate_bars", "duplicate_ratio", "unique_bar_ratio", "motif4_repetition",
+        "motif4_contour_repetition", "motif4_fuzzy_repetition", "motif4_rhythm_repetition",
+        "long_high_sim_ratio", "silent_bar_ratio", "key_mode_share",
         "density", "rest_fraction", "stepwise_ratio", "pitch_span"]
 
 

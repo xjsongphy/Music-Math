@@ -74,7 +74,9 @@ def main():
     metrics["interval_nn"] = float(np.mean(interval_nn))
     long_agg = {}
     for key in ("offdiag_mean", "lag8", "lag16", "lag32", "high_sim_ratio",
-                "exact_duplicate_bars", "longest_exact_run", "key_mode_share"):
+                "exact_duplicate_bars", "longest_exact_run", "key_mode_share",
+                "motif4_repetition", "motif4_contour_repetition",
+                "motif4_fuzzy_repetition", "duplicate_ratio"):
         vals = [r[key] for r in long_rows if isinstance(r.get(key), (int, float))]
         long_agg[key] = float(np.mean(vals)) if vals else None
     summary = dict(config=cfg, seed=a.seed, n=a.n, length=a.length, bpm=a.bpm,

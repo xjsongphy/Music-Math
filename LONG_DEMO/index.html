@@ -59,57 +59,125 @@ h1{margin-bottom:.2rem} h2{margin-top:2rem;border-bottom:2px solid #d9e2ec} .mut
         <audio controls preload="none" src="generated/09/generated.wav"></audio>
         <div class="files"><a href="generated/09/generated.wav">WAV</a><a href="generated/09/generated.mid">MIDI</a><a href="generated/09/generated.png">piano roll</a><a href="structure/09.png">self-sim</a></div>
         <img src="structure/09.png" loading="lazy"></div></div>
-<h2>二、未见长旋律重建</h2><div class="grid">
-        <div class="card wide"><h3>重建 · Careless Whisper · 25% masked</h3>
+<h2>二、层次化生成：先节奏后音高</h2><div class="grid">
+        <div class="card"><h3>00. 层次化负结果</h3>
+        <p class="muted">density 1.01 · rest 0.34 · stepwise 0.51 · offdiag 0.00</p>
+        <audio controls preload="none" src="hierarchical/00/hierarchical.wav"></audio>
+        <div class="files"><a href="hierarchical/00/hierarchical.wav">WAV</a><a href="hierarchical/00/hierarchical.mid">MIDI</a><a href="hierarchical/00/hierarchical.png">piano roll</a><a href="structure/hier_00.png">self-sim</a></div>
+        <img src="structure/hier_00.png" loading="lazy"></div>
+        <div class="card"><h3>01. 层次化负结果</h3>
+        <p class="muted">density 1.01 · rest 0.34 · stepwise 0.51 · offdiag 0.00</p>
+        <audio controls preload="none" src="hierarchical/01/hierarchical.wav"></audio>
+        <div class="files"><a href="hierarchical/01/hierarchical.wav">WAV</a><a href="hierarchical/01/hierarchical.mid">MIDI</a><a href="hierarchical/01/hierarchical.png">piano roll</a><a href="structure/hier_01.png">self-sim</a></div>
+        <img src="structure/hier_01.png" loading="lazy"></div>
+        <div class="card"><h3>02. 层次化负结果</h3>
+        <p class="muted">density 1.01 · rest 0.34 · stepwise 0.51 · offdiag 0.00</p>
+        <audio controls preload="none" src="hierarchical/02/hierarchical.wav"></audio>
+        <div class="files"><a href="hierarchical/02/hierarchical.wav">WAV</a><a href="hierarchical/02/hierarchical.mid">MIDI</a><a href="hierarchical/02/hierarchical.png">piano roll</a><a href="structure/hier_02.png">self-sim</a></div>
+        <img src="structure/hier_02.png" loading="lazy"></div></div>
+<h2>三、未见长旋律重建</h2><div class="grid">
+        <div class="card wide"><h3>重建 · Auf Wiederseh’n Sweetheart · 25% masked</h3>
         <div class="row">
           <div><h4>reference</h4><audio controls preload="none" src="reconstruction/test/level25/00/reference/reference.wav"></audio></div>
           <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/test/level25/00/noisy/noisy.wav"></audio></div>
           <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/test/level25/00/prediction/prediction.wav"></audio></div>
         </div><div class="files"><a href="reconstruction/test/level25/00/reference/reference.wav">ref</a><a href="reconstruction/test/level25/00/prediction/prediction.wav">pred</a><a href="reconstruction/test/level25/00/prediction/prediction.png">piano roll</a></div></div>
-        <div class="card wide"><h3>重建 · Careless Whisper · 50% masked</h3>
+        <div class="card wide"><h3>重建 · I Had Some Help · 25% masked</h3>
+        <div class="row">
+          <div><h4>reference</h4><audio controls preload="none" src="reconstruction/test/level25/01/reference/reference.wav"></audio></div>
+          <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/test/level25/01/noisy/noisy.wav"></audio></div>
+          <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/test/level25/01/prediction/prediction.wav"></audio></div>
+        </div><div class="files"><a href="reconstruction/test/level25/01/reference/reference.wav">ref</a><a href="reconstruction/test/level25/01/prediction/prediction.wav">pred</a><a href="reconstruction/test/level25/01/prediction/prediction.png">piano roll</a></div></div>
+        <div class="card wide"><h3>重建 · Auf Wiederseh’n Sweetheart · 50% masked</h3>
         <div class="row">
           <div><h4>reference</h4><audio controls preload="none" src="reconstruction/test/level50/00/reference/reference.wav"></audio></div>
           <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/test/level50/00/noisy/noisy.wav"></audio></div>
           <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/test/level50/00/prediction/prediction.wav"></audio></div>
         </div><div class="files"><a href="reconstruction/test/level50/00/reference/reference.wav">ref</a><a href="reconstruction/test/level50/00/prediction/prediction.wav">pred</a><a href="reconstruction/test/level50/00/prediction/prediction.png">piano roll</a></div></div>
-        <div class="card wide"><h3>重建 · Careless Whisper · 75% masked</h3>
+        <div class="card wide"><h3>重建 · I Had Some Help · 50% masked</h3>
+        <div class="row">
+          <div><h4>reference</h4><audio controls preload="none" src="reconstruction/test/level50/01/reference/reference.wav"></audio></div>
+          <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/test/level50/01/noisy/noisy.wav"></audio></div>
+          <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/test/level50/01/prediction/prediction.wav"></audio></div>
+        </div><div class="files"><a href="reconstruction/test/level50/01/reference/reference.wav">ref</a><a href="reconstruction/test/level50/01/prediction/prediction.wav">pred</a><a href="reconstruction/test/level50/01/prediction/prediction.png">piano roll</a></div></div>
+        <div class="card wide"><h3>重建 · Auf Wiederseh’n Sweetheart · 75% masked</h3>
         <div class="row">
           <div><h4>reference</h4><audio controls preload="none" src="reconstruction/test/level75/00/reference/reference.wav"></audio></div>
           <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/test/level75/00/noisy/noisy.wav"></audio></div>
           <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/test/level75/00/prediction/prediction.wav"></audio></div>
         </div><div class="files"><a href="reconstruction/test/level75/00/reference/reference.wav">ref</a><a href="reconstruction/test/level75/00/prediction/prediction.wav">pred</a><a href="reconstruction/test/level75/00/prediction/prediction.png">piano roll</a></div></div>
-        <div class="card wide"><h3>重建 · Careless Whisper · 90% masked</h3>
+        <div class="card wide"><h3>重建 · I Had Some Help · 75% masked</h3>
+        <div class="row">
+          <div><h4>reference</h4><audio controls preload="none" src="reconstruction/test/level75/01/reference/reference.wav"></audio></div>
+          <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/test/level75/01/noisy/noisy.wav"></audio></div>
+          <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/test/level75/01/prediction/prediction.wav"></audio></div>
+        </div><div class="files"><a href="reconstruction/test/level75/01/reference/reference.wav">ref</a><a href="reconstruction/test/level75/01/prediction/prediction.wav">pred</a><a href="reconstruction/test/level75/01/prediction/prediction.png">piano roll</a></div></div>
+        <div class="card wide"><h3>重建 · Auf Wiederseh’n Sweetheart · 90% masked</h3>
         <div class="row">
           <div><h4>reference</h4><audio controls preload="none" src="reconstruction/test/level90/00/reference/reference.wav"></audio></div>
           <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/test/level90/00/noisy/noisy.wav"></audio></div>
           <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/test/level90/00/prediction/prediction.wav"></audio></div>
         </div><div class="files"><a href="reconstruction/test/level90/00/reference/reference.wav">ref</a><a href="reconstruction/test/level90/00/prediction/prediction.wav">pred</a><a href="reconstruction/test/level90/00/prediction/prediction.png">piano roll</a></div></div>
-        <div class="card wide"><h3>重建 · Counting Stars · 25% masked</h3>
+        <div class="card wide"><h3>重建 · I Had Some Help · 90% masked</h3>
+        <div class="row">
+          <div><h4>reference</h4><audio controls preload="none" src="reconstruction/test/level90/01/reference/reference.wav"></audio></div>
+          <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/test/level90/01/noisy/noisy.wav"></audio></div>
+          <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/test/level90/01/prediction/prediction.wav"></audio></div>
+        </div><div class="files"><a href="reconstruction/test/level90/01/reference/reference.wav">ref</a><a href="reconstruction/test/level90/01/prediction/prediction.wav">pred</a><a href="reconstruction/test/level90/01/prediction/prediction.png">piano roll</a></div></div>
+        <div class="card wide"><h3>重建 · Apologize · 25% masked</h3>
         <div class="row">
           <div><h4>reference</h4><audio controls preload="none" src="reconstruction/onerepublic/level25/00/reference/reference.wav"></audio></div>
           <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/onerepublic/level25/00/noisy/noisy.wav"></audio></div>
           <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/onerepublic/level25/00/prediction/prediction.wav"></audio></div>
         </div><div class="files"><a href="reconstruction/onerepublic/level25/00/reference/reference.wav">ref</a><a href="reconstruction/onerepublic/level25/00/prediction/prediction.wav">pred</a><a href="reconstruction/onerepublic/level25/00/prediction/prediction.png">piano roll</a></div></div>
-        <div class="card wide"><h3>重建 · Counting Stars · 50% masked</h3>
+        <div class="card wide"><h3>重建 · Counting Stars · 25% masked</h3>
+        <div class="row">
+          <div><h4>reference</h4><audio controls preload="none" src="reconstruction/onerepublic/level25/01/reference/reference.wav"></audio></div>
+          <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/onerepublic/level25/01/noisy/noisy.wav"></audio></div>
+          <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/onerepublic/level25/01/prediction/prediction.wav"></audio></div>
+        </div><div class="files"><a href="reconstruction/onerepublic/level25/01/reference/reference.wav">ref</a><a href="reconstruction/onerepublic/level25/01/prediction/prediction.wav">pred</a><a href="reconstruction/onerepublic/level25/01/prediction/prediction.png">piano roll</a></div></div>
+        <div class="card wide"><h3>重建 · Apologize · 50% masked</h3>
         <div class="row">
           <div><h4>reference</h4><audio controls preload="none" src="reconstruction/onerepublic/level50/00/reference/reference.wav"></audio></div>
           <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/onerepublic/level50/00/noisy/noisy.wav"></audio></div>
           <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/onerepublic/level50/00/prediction/prediction.wav"></audio></div>
         </div><div class="files"><a href="reconstruction/onerepublic/level50/00/reference/reference.wav">ref</a><a href="reconstruction/onerepublic/level50/00/prediction/prediction.wav">pred</a><a href="reconstruction/onerepublic/level50/00/prediction/prediction.png">piano roll</a></div></div>
-        <div class="card wide"><h3>重建 · Counting Stars · 75% masked</h3>
+        <div class="card wide"><h3>重建 · Counting Stars · 50% masked</h3>
+        <div class="row">
+          <div><h4>reference</h4><audio controls preload="none" src="reconstruction/onerepublic/level50/01/reference/reference.wav"></audio></div>
+          <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/onerepublic/level50/01/noisy/noisy.wav"></audio></div>
+          <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/onerepublic/level50/01/prediction/prediction.wav"></audio></div>
+        </div><div class="files"><a href="reconstruction/onerepublic/level50/01/reference/reference.wav">ref</a><a href="reconstruction/onerepublic/level50/01/prediction/prediction.wav">pred</a><a href="reconstruction/onerepublic/level50/01/prediction/prediction.png">piano roll</a></div></div>
+        <div class="card wide"><h3>重建 · Apologize · 75% masked</h3>
         <div class="row">
           <div><h4>reference</h4><audio controls preload="none" src="reconstruction/onerepublic/level75/00/reference/reference.wav"></audio></div>
           <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/onerepublic/level75/00/noisy/noisy.wav"></audio></div>
           <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/onerepublic/level75/00/prediction/prediction.wav"></audio></div>
         </div><div class="files"><a href="reconstruction/onerepublic/level75/00/reference/reference.wav">ref</a><a href="reconstruction/onerepublic/level75/00/prediction/prediction.wav">pred</a><a href="reconstruction/onerepublic/level75/00/prediction/prediction.png">piano roll</a></div></div>
-        <div class="card wide"><h3>重建 · Counting Stars · 90% masked</h3>
+        <div class="card wide"><h3>重建 · Counting Stars · 75% masked</h3>
+        <div class="row">
+          <div><h4>reference</h4><audio controls preload="none" src="reconstruction/onerepublic/level75/01/reference/reference.wav"></audio></div>
+          <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/onerepublic/level75/01/noisy/noisy.wav"></audio></div>
+          <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/onerepublic/level75/01/prediction/prediction.wav"></audio></div>
+        </div><div class="files"><a href="reconstruction/onerepublic/level75/01/reference/reference.wav">ref</a><a href="reconstruction/onerepublic/level75/01/prediction/prediction.wav">pred</a><a href="reconstruction/onerepublic/level75/01/prediction/prediction.png">piano roll</a></div></div>
+        <div class="card wide"><h3>重建 · Apologize · 90% masked</h3>
         <div class="row">
           <div><h4>reference</h4><audio controls preload="none" src="reconstruction/onerepublic/level90/00/reference/reference.wav"></audio></div>
           <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/onerepublic/level90/00/noisy/noisy.wav"></audio></div>
           <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/onerepublic/level90/00/prediction/prediction.wav"></audio></div>
-        </div><div class="files"><a href="reconstruction/onerepublic/level90/00/reference/reference.wav">ref</a><a href="reconstruction/onerepublic/level90/00/prediction/prediction.wav">pred</a><a href="reconstruction/onerepublic/level90/00/prediction/prediction.png">piano roll</a></div></div></div>
-<h2>三、真实参考的自相似矩阵</h2><div class="grid"><div class="card"><h3>real 0</h3><img src="structure/real_0.png"></div><div class="card"><h3>real 1</h3><img src="structure/real_1.png"></div><div class="card"><h3>real 2</h3><img src="structure/real_2.png"></div></div>
-<h2>四、指标与限制</h2>
+        </div><div class="files"><a href="reconstruction/onerepublic/level90/00/reference/reference.wav">ref</a><a href="reconstruction/onerepublic/level90/00/prediction/prediction.wav">pred</a><a href="reconstruction/onerepublic/level90/00/prediction/prediction.png">piano roll</a></div></div>
+        <div class="card wide"><h3>重建 · Counting Stars · 90% masked</h3>
+        <div class="row">
+          <div><h4>reference</h4><audio controls preload="none" src="reconstruction/onerepublic/level90/01/reference/reference.wav"></audio></div>
+          <div><h4>noisy preview</h4><audio controls preload="none" src="reconstruction/onerepublic/level90/01/noisy/noisy.wav"></audio></div>
+          <div><h4>prediction</h4><audio controls preload="none" src="reconstruction/onerepublic/level90/01/prediction/prediction.wav"></audio></div>
+        </div><div class="files"><a href="reconstruction/onerepublic/level90/01/reference/reference.wav">ref</a><a href="reconstruction/onerepublic/level90/01/prediction/prediction.wav">pred</a><a href="reconstruction/onerepublic/level90/01/prediction/prediction.png">piano roll</a></div></div></div>
+<h2>四、真实参考的自相似矩阵</h2><div class="grid"><div class="card"><h3>real 0</h3><img src="structure/real_0.png"></div><div class="card"><h3>real 1</h3><img src="structure/real_1.png"></div><div class="card"><h3>real 2</h3><img src="structure/real_2.png"></div></div>
+<h2>五、窗口长度对照</h2><div class="card"><img src="metrics/window_length_compare.png">
+<p class="muted">64→1024 token 的重建音高/F1/结构相关；1024 与渐进式为最终模型。详细数字见 metrics/window_length_compare.md。</p>
+<img src="metrics/window_generation_compare.png">
+<p class="muted">各长度生成模型的 density/rest/自相似与同长度真实数据对比。</p></div>
+<h2>六、指标与限制</h2>
 <p>完整指标见 <code>metrics/</code>。自相似矩阵按 16 token/小节计算，特征为 chroma + onset 位置 + 音程直方图。</p>
 <p>指标不能证明“好听”；请以试听为准。未做主观听感判断。</p>
 </body></html>

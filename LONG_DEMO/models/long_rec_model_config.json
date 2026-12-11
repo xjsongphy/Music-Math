@@ -1,1 +1,1 @@
-{"arch": "hybrid", "width": 192, "layers": 4, "heads": 4, "dropout": 0.1, "steps": 128, "vocab": 89, "max_len": 1024}
+{"arch": "hybrid", "width": 192, "layers": 4, "heads": 4, "dropout": 0.1, "steps": 128, "vocab": 89, "max_len": 1024, "loops": 3, "experts": 2, "sparse_window": 128}

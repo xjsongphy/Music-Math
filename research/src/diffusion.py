@@ -220,9 +220,10 @@ class SparseDenoiser(nn.Module):
             chunks = chunks.reshape(b * (m // self.window), self.window, d)
             chunks = loc(chunks)
             emb = chunks.reshape(b, m, d)
-            summary = emb.reshape(b, m // self.window, self.window, d).mean(2)
+            # Per-bar summaries (64 for 1024 tokens), following Museformer's coarse level.
+            summary = emb.reshape(b, m // 16, 16, d).mean(2)
             summary = glo(summary)
-            emb = emb + summary.repeat_interleave(self.window, dim=1)
+            emb = emb + summary.repeat_interleave(16, dim=1)
         emb = emb[:, :n]
         return self.out(self.norm(emb))
 
@@ -340,7 +341,7 @@ def sample(model, width, start_time, observed=None, mask=None, generator=None,
 
 @torch.inference_mode()
 def generate_batch(model, n, width, start_time=STEPS, generator=None, temperature=1.0,
-                   mode="sample", device="cuda", top_k=0):
+                   mode="sample", device="cuda", top_k=0, logit_bias=None):
     """Unconditional batched reverse sampling from all-MASK."""
     model.eval()
     gen = generator
@@ -348,8 +349,13 @@ def generate_batch(model, n, width, start_time=STEPS, generator=None, temperatur
         gen = torch.Generator(device=device).manual_seed(gen.initial_seed())
     tokens = torch.full((n, width), MASK, dtype=torch.long, device=device)
     missing = torch.ones((n, width), dtype=torch.bool, device=device)
+    bias = None
+    if logit_bias is not None:
+        bias = torch.as_tensor(logit_bias, dtype=torch.float32, device=device)
     for step in range(start_time, 0, -1):
         logits = model(tokens, torch.full((n,), step, dtype=torch.long, device=device))
+        if bias is not None:
+            logits = logits + bias
         if top_k and top_k < logits.shape[-1]:
             kth = logits.topk(top_k, dim=-1).values[..., -1, None]
             logits = logits.masked_fill(logits < kth, -1e9)

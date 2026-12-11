@@ -94,14 +94,21 @@ Round-trip 精确（`reencode_equal=1.0`，无非法 HOLD）。
 - 记忆检查：0 精确重复；interval/rhythm 6-gram NN=0.007，与留出真实 val→train 0.0071 同量级。
 
 ### 长序列阶段结果（2026-12-11）
-- 1024 token（64 小节，120 BPM ≈128 s）重建，test one-shot 3 repeats：
-  - pitch 0.715/0.640/0.519/0.363/0.266（10/25/50/75/90%），token 0.870/0.838/0.771/0.674/0.539，note F1 0.653/0.583/0.464/0.331/0.235。
-  - 自相似矩阵相关 0.974/0.923/0.822/0.629/0.377；调性匹配 0.993→0.823；精确重复小节比例预测 0.37→0.12（目标 0.465）。
-  - OneRepublic：pitch 0.846@10%、0.617@50%，结构相关 0.987/0.805。
-- 生成专用 1024 模型（reweight=mix, pw0）训练中；重建/生成 checkpoint 分开。
-- 架构候选已实现：Loop Transformer、局部+全局稀疏注意力、小 MoE；参数 0.57–0.97M（d128 smoke），待 1024 对照。
+- 1024 token（64 小节，120 BPM ≈128 s）重建，**最终模型为渐进式 512→1024**（150 ep，从 512 best_pitch 初始化；val 10% pitch .709 > 直接 .676），test one-shot 3 repeats：
+  - pitch 0.750/0.681/0.542/0.386/0.270（10/25/50/75/90%），token 0.886/0.851/0.782/0.679/0.550，note F1 0.692/0.621/0.489/0.348/0.241。
+  - 自相似矩阵相关 0.977/0.932/0.830/0.656/0.386；精确重复小节比例预测 0.386/0.274/0.126/0.057/0.093（目标 0.465）。
+  - OneRepublic：pitch 0.864@10%、0.648@50%；F1 .803/.581；结构相关 .988/.822；key match 1.0。
+  - 直接 1024（227 ep）对照：pitch .715/.519/.266，F1 .653/.464/.235；渐进式在 val/test 同时更好。
+- 窗口对照（test 10% pitch/F1）：64 .403/.359，128 .459/.412，256 .510/.464，512 .595/.535，512-300ep .630/.580，1024 .715/.653，渐进 1024 .750/.692；上下文收益与训练预算已拆分（512-300ep 见 180M tokens 仍低于 1024 112M）。
+- **生成**：最终仍采用直接 1024 生成模型（reweight=mix, pw0, 250ep, temp1.0, top-k20）10 首 128.5s 样本；density .783（真实 .939）、rest .457（.388）、span 19.4、stepwise .582、offdiag .316（.283）、high-sim .012（.034）；精确重复小节 .066（真实 .465），4 小节节奏动机重复 0（真实 .358）。
+- **层次化负结果**：节奏扩散模型 val token CE .233，但无条件生成 onset 36–46%（真实 24.8%）、无节奏动机重复；固定节奏后填音需要“onset 只允许音高”约束，否则塌缩到 HOLD/REST。约束后 confidence 填音机械重复（offdiag .638、17.3 精确重复小节/首）；sample 填音结构自然（offdiag .387、dup 1.6 小节）但 density 1.25、span 34.8、音程 4.64；按真实 onset 20–30% 拒绝采样后 density 1.005、rest .337、offdiag .326，但 span 32.6、音程 4.11。未作为最终结果。
+- 架构最终结论：Loop/L2/稀疏均失败（E040–E042）；全局 4L Hybrid 仍是唯一可用主干；继续架构扩容无数据支持。
+- 生成专用 1024 模型（reweight=mix, pw0, 250 ep）已完成；重建/生成 checkpoint 分开，见 `runs/long_gen_1024`。
+- 架构候选已实测：Loop、TF-L2、per-bar sparse 均失败；MoE 因数据规模未作为主线，仅保留代码。
 - 显存允许 12–14GB，但数据只有 484 个 1024 窗口；扩容需看 train/val gap，不盲目放大。
 - 失败：rec 模型 m02/pw4 直接无条件生成密度 3.68、offdiag 0.78；已改用 pw0/mix 生成模型。
+- 架构调研（`REVIEWS/architecture_survey_2026-12-11.md`）：0.5M unique token / 2.6M 参数 → 不建议 12–14GB 扩容；Loop 优先、稀疏需 64 个 per-bar 摘要、MoE 只作负对照。
+- 实测 Loop core2×4 在 80ep val pitch CE 2.59，失败；已改参数匹配 Transformer L2 + per-bar 稀疏 L3。
 
 ## 9. 常用命令（在 `research/` 下）
 ```sh
@@ -137,11 +144,11 @@ $PY src/cli.py generate --data data/bimmuda_4_4 --model runs/<id> --out artifact
 - Hooktheory 快照下载不完整（20MB 预期，gzip 损坏）；仅 BiMMuDa，不依赖 Hooktheory。
 - 旧课程项目已归档到 `archive/第3题_旋律的扰动与重建/`（未删除；其 MusicXML/ABC 读取器可复用）。新框架更系统，但不含这些读取器。
 - 未做主观听感判断；只报告符号统计与可供试听文件。
-- 音高精确恢复仍是主要瓶颈；下一步：pitch-CE 选模、置信度采样、更大 Transformer、更长上下文（8 小节）、复合拍号、EMA/标签平滑。
+- 长序列精确动机重复仍是主要边界；重建已较强（渐进 1024 test 10% pitch .750、F1 .692）。
+- 层次化节奏→音高未改善结构且局部更差；直接生成保留为最终生成交付。
 
 ## 12. 下一步（滚动）
-1. 完成三架构对比，选出重建最优与生成最优 checkpoint。
-2. 用 `evaluate --sampler oneshot` 与 `confidence` 跑完整 test/val/OneRepublic（3 repeats）；已跑，见 `runs/hybrid_eval_*`。
-3. 导出 10–20 条纯生成 + 重建对比试听包（WAV/MIDI/PNG + index）。
-4. 若提升有限：8 小节窗口、复合拍号、pitch-CE 早停、EMA、标签平滑、置信度采样消融。
-5. 每次实验更新 `EXPERIMENTS.tsv`、`PROGRESS.md`、`HYPOTHESES.md`。
+1. 完成 64/128/256/512 生成专用模型与 10 样本/长度的生成质量对照（进行中）。
+2. 把生成对照表/图并入 `LONG_DEMO` 与 `WINDOW_STUDY.md`，重建 demo 并做链接检查。
+3. 若仍有预算：给高密度生成做更系统的采样校准；否则冻结当前交付并提交。
+4. 每次实验更新 `EXPERIMENTS.tsv`、`PROGRESS.md`、`HYPOTHESES.md`；最终审计见 `FINAL_AUDIT_LONG.md`。
