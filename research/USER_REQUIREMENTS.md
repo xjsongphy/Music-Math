@@ -18,4 +18,4 @@
 
 ## 备注
 - 正式实验设备记录：GPU RTX 4070 Ti SUPER 17.17GB；CPU 20 逻辑核；RAM 34GB。
-- 正式 Python：`research/.venv/Scripts/python.exe`（uv）。任何仍使用 `C:/Users/xjsongphy/miniconda3/envs/ml/python.exe` 的记录均为 uv 环境建立前的诊断，不作为交付依据。
+- 正式 Python：`research/.venv/Scripts/python.exe`（uv）。任何仍使用 conda `ml` 环境（`<conda-env>/python.exe`）的记录均为 uv 环境建立前的诊断，不作为交付依据。

@@ -1,6 +1,6 @@
 # FINAL AUDIT — 2026-12-09
 
-逐条对照 `Pop_Melody_AutoResearch_Prompt.md` 与用户附加要求（`USER_REQUIREMENTS.md`）。
+逐条对照 `Pop_Melody_AutoResearch_Prompt.md`（现位于 `research/`）与用户附加要求（`USER_REQUIREMENTS.md`）。
 
 ## A. 数据与表示
 - [x] BiMMuDa 固定 commit `d9b2222…`；来源/日期/许可记录（D01 文章 CC BY 4.0，仓库无 LICENSE）。

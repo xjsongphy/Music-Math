@@ -17,7 +17,7 @@
 | eng | 3.10.18 | 2.7.1+cu128 | 是 |
 | py311 | 3.11 | 无 torch | - |
 
-**训练/评估统一使用** `C:/Users/xjsongphy/miniconda3/envs/ml/python.exe`（CUDA 4070 Ti SUPER）。
+**训练/评估统一使用** `research/.venv/Scripts/python.exe`（uv；早期诊断曾用 conda `ml` 环境）。
 已在该环境安装：mido, music21, pretty_midi, psutil, soundfile（numpy/scipy/matplotlib/pandas/tqdm 原生已有）。
 FluidSynth 未确认；WAV 用程序合成（scipy/soundfile），不依赖外部音源。
 
@@ -35,5 +35,5 @@ FluidSynth 未确认；WAV 用程序合成（scipy/soundfile），不依赖外�
 ## 环境口径（2026-12-09 用户确认）
 - **唯一正式环境**：`research/.venv`（uv 管理，torch 2.14.1+cu126）。
 - 所有训练/评估/生成/导出命令必须使用 `research/.venv/Scripts/python.exe`。
-- `C:/Users/xjsongphy/miniconda3/envs/ml` 仅用于 uv 建立前的临时诊断，不再用于正式实验。
+- conda `ml` 环境（`<conda-env>/python.exe`）仅用于 uv 建立前的临时诊断，不再用于正式实验。
 - 用户附加要求见 `USER_REQUIREMENTS.md`。

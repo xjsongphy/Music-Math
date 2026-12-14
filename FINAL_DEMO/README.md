@@ -2,6 +2,8 @@
 
 打开 `index.html`（浏览器）即可按顺序试听，不需要进入 `research/runs/`。
 
+> 注：`generated/`、`reconstruction/` 下的 WAV/MIDI 与 `models/*.pt` 只保留在本地，不随仓库分发；仓库内保留 PNG 预览、模型配置与指标。获取方式见 `models/README.md`。
+
 ## 推荐
 - 纯生成先听：`generated/01_k20_00`、`03_k20_02`、`05_k20_04`、`07_k20_06`
 - 重建先听：`reconstruction/01_test_mid`（普通 test，50%）、`04_onerepublic_mid`（Apologize，50%）

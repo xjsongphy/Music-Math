@@ -1,6 +1,6 @@
 # AGENTS.md — 本项目的唯一入口文档
 
-> 本文件合并了 `Pop_Melody_AutoResearch_Prompt.md`（任务书）、用户的历次补充要求、环境、数据、协议、当前结果与命令。
+> 本文件合并了 `research/Pop_Melody_AutoResearch_Prompt.md`（任务书）、用户的历次补充要求、环境、数据、协议、当前结果与命令。
 > **以后只需先读本文件。** 细节与原始证据在 `research/` 下的分文档中，冲突时以本文件为准。
 > 最后更新：2026-12-11。
 >

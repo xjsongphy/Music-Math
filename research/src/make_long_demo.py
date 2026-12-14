@@ -51,22 +51,29 @@ def main():
                               mid=f"generated/{i:02d}/generated.mid",
                               png=f"generated/{i:02d}/generated.png",
                               sim=f"structure/{i:02d}.png", row=row))
-    hier_cards = []
+    neg_cards = []
+    neg_summary = None
     if a.hier and (a.hier / "generation.json").exists():
-        (out / "hierarchical").mkdir()
-        (out / "structure").mkdir(exist_ok=True)
+        (out / "negative").mkdir()
+        (out / "negative" / "structure").mkdir(parents=True)
         hg = json.loads((a.hier / "generation.json").read_text())
+        neg_summary = hg
+        per = json.loads((a.hier / "long_per_sample.json").read_text()) if (a.hier / "long_per_sample.json").exists() else []
         hier_dirs = sorted(p for p in (a.hier / "audio").iterdir() if p.is_dir())
         for i, src in enumerate(hier_dirs[:min(3, a.n_gen)]):
-            dst = out / "hierarchical" / f"{i:02d}"
+            dst = out / "negative" / f"{i:02d}"
             copy_files(src, dst, ["hierarchical.wav", "hierarchical.mid", "hierarchical.png"])
             sim_src = a.hier / "similarity" / f"{i:02d}.png"
             if sim_src.exists():
-                shutil.copyfile(sim_src, out / "structure" / f"hier_{i:02d}.png")
-            hier_cards.append(dict(i=i, wav=f"hierarchical/{i:02d}/hierarchical.wav",
-                                   mid=f"hierarchical/{i:02d}/hierarchical.mid",
-                                   png=f"hierarchical/{i:02d}/hierarchical.png",
-                                   sim=f"structure/hier_{i:02d}.png", row=hg["metrics"]))
+                shutil.copyfile(sim_src, out / "negative" / "structure" / f"{i:02d}.png")
+            neg_cards.append(dict(i=i, wav=f"{i:02d}/hierarchical.wav",
+                                  mid=f"{i:02d}/hierarchical.mid",
+                                  png=f"{i:02d}/hierarchical.png",
+                                  sim=f"structure/{i:02d}.png",
+                                  row=per[i] if i < len(per) else hg["metrics"]))
+        for name in ("generation.json", "long_per_sample.json"):
+            if (a.hier / name).exists():
+                shutil.copyfile(a.hier / name, out / "negative" / name)
     # reconstruction pack
     rec_cards = []
     if (a.pack / "index.csv").exists():
@@ -121,15 +128,6 @@ def main():
         <audio controls preload="none" src="{esc(c['wav'])}"></audio>
         <div class="files"><a href="{esc(c['wav'])}">WAV</a><a href="{esc(c['mid'])}">MIDI</a><a href="{esc(c['png'])}">piano roll</a><a href="{esc(c['sim'])}">self-sim</a></div>
         <img src="{esc(c['sim'])}" loading="lazy"></div>""")
-    hcards = []
-    for c in hier_cards:
-        r = c["row"]
-        hcards.append(f"""
-        <div class="card"><h3>{c['i']:02d}. 层次化负结果</h3>
-        <p class="muted">density {float(r.get('density',0)):.2f} · rest {float(r.get('rest_fraction',0)):.2f} · stepwise {float(r.get('stepwise_ratio',0)):.2f} · offdiag {float(r.get('offdiag_mean',0)):.2f}</p>
-        <audio controls preload="none" src="{esc(c['wav'])}"></audio>
-        <div class="files"><a href="{esc(c['wav'])}">WAV</a><a href="{esc(c['mid'])}">MIDI</a><a href="{esc(c['png'])}">piano roll</a><a href="{esc(c['sim'])}">self-sim</a></div>
-        <img src="{esc(c['sim'])}" loading="lazy"></div>""")
     rcards = []
     for c in rec_cards:
         d = c["dir"]
@@ -151,16 +149,16 @@ h1{{margin-bottom:.2rem}} h2{{margin-top:2rem;border-bottom:2px solid #d9e2ec}} 
 <p class="muted">1024 tokens @ 120 BPM ≈ 128 s. 数据：BiMMuDa 完整歌曲连续窗口；OneRepublic holdout。音频为统一钢琴音色。</p>
 <div class="note"><b>先听：</b>生成 00、03、05、07；重建 01_test_0.50。自相似矩阵越接近块状/对角线结构，说明重复段落越明显。</div>
 <h2>一、纯生成（10 个固定 seed）</h2><div class="grid">{''.join(gcards)}</div>
-{('<h2>二、层次化生成：先节奏后音高</h2><div class="grid">' + ''.join(hcards) + '</div>') if hcards else ''}
-<h2>{'三' if hcards else '二'}、未见长旋律重建</h2><div class="grid">{''.join(rcards)}</div>
-<h2>{'四' if hcards else '三'}、真实参考的自相似矩阵</h2><div class="grid">{''.join(f'<div class="card"><h3>real {i}</h3><img src="structure/real_{i}.png"></div>' for i in range(min(a.n_real, len(windows))))}</div>
-<h2>{'五' if hcards else '四'}、窗口长度对照</h2><div class="card"><img src="metrics/window_length_compare.png">
+<h2>二、未见长旋律重建</h2><div class="grid">{''.join(rcards)}</div>
+<h2>三、真实参考的自相似矩阵</h2><div class="grid">{''.join(f'<div class="card"><h3>real {i}</h3><img src="structure/real_{i}.png"></div>' for i in range(min(a.n_real, len(windows))))}</div>
+<h2>四、窗口长度对照</h2><div class="card"><img src="metrics/window_length_compare.png">
 <p class="muted">64→1024 token 的重建音高/F1/结构相关；1024 与渐进式为最终模型。详细数字见 metrics/window_length_compare.md。</p>
 <img src="metrics/window_generation_compare.png">
 <p class="muted">各长度生成模型的 density/rest/自相似与同长度真实数据对比。</p></div>
-<h2>{'六' if hcards else '五'}、指标与限制</h2>
+<h2>五、指标与限制</h2>
 <p>完整指标见 <code>metrics/</code>。自相似矩阵按 16 token/小节计算，特征为 chroma + onset 位置 + 音程直方图。</p>
 <p>指标不能证明“好听”；请以试听为准。未做主观听感判断。</p>
+<p class="muted">失败对照（节奏→音高层次化，未采用）单独放在 <a href="negative/index.html">negative/index.html</a>，不计入上面的最终作品。</p>
 </body></html>"""
     (out / "index.html").write_text(page, encoding="utf8")
     if saved_results:

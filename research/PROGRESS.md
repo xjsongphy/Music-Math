@@ -15,8 +15,9 @@
 ## 恢复命令
 ```sh
 cd "D:/大学/大四上/音乐与数学/Music&Math/research"
-C:/Users/xjsongphy/miniconda3/envs/ml/python.exe -m src.prepare ...
-C:/Users/xjsongphy/miniconda3/envs/ml/python.exe -m src.train --config configs/baseline.yaml
+PY=<conda-env>/python.exe   # uv 建立前的诊断环境；正式环境为 research/.venv
+$PY -m src.prepare ...
+$PY -m src.train --config configs/baseline.yaml
 ```
 （具体入口随代码落地更新。）
 

@@ -3,6 +3,18 @@ __pycache__/
 *.pyc
 .venv/
 research/.venv/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local scratch
+tmp/
+*.log
 
 # Large data / checkpoints / audio (kept on disk, not in git)
 research/data/
@@ -14,7 +26,7 @@ artifacts/gen_*/
 artifacts/recon_*/
 FINAL_DEMO/generated/
 FINAL_DEMO/reconstruction/
-archive/*.bundle
+*.bundle
 
 # binaries
 *.pt
