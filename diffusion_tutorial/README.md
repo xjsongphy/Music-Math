@@ -24,7 +24,7 @@ python diffusion_toy.py
 
 图中的文字会优先使用系统中文字体（Microsoft YaHei / SimHei / PingFang SC / Noto Sans CJK / WenQuanYi 等）；如果服务器上完全没有中文字体（比如精简的 Linux 环境），`plot.py` 会自动改用英文标签，不会出现缺字形警告或方块。想在服务器上显示中文图，可自行安装 `fonts-noto-cjk` 等中文字体后再运行。
 
-数据已经预处理好在 `data/` 里，直接运行即可。如果想从原始 MIDI 重新生成数据：
+**数据已经预处理好在 `data/` 里，直接运行即可。**如果想从原始 MIDI 重新生成数据：
 
 ```bash
 python tools/prepare_bimmuda.py
@@ -48,7 +48,7 @@ diffusion_tutorial/
 ├── tools/
 │   └── prepare_bimmuda.py    # BiMMuDa MIDI -> 32 格 token 窗口的预处理
 ├── data/
-│   ├── raw/
+│   ├── raw/                  # 该文件夹仅出现在本地，不会上传至Github，但重新生成数据时需要该文件夹
 │   │   ├── metadata/         # BiMMuDa 官方 metadata CSV（2 个文件）
 │   │   └── bimmuda/<年>/<位置>/  # 152 个分段级旋律 MIDI（全部 4/4）
 │   ├── bimmuda_demo.npz      # 预处理结果：tokens (1433, 32)、anchors 等

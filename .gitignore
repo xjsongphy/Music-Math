@@ -34,3 +34,6 @@ FINAL_DEMO/reconstruction/
 *.wav
 *.mid
 *.midi
+
+# BiMMuDa rawdata
+diffusion_tutorial/data/raw/
