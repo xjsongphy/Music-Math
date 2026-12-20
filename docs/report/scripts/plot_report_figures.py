@@ -20,6 +20,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Patch, Rectangle, Circle
+from matplotlib.lines import Line2D
+from matplotlib.ticker import NullFormatter
 
 ROOT = Path(__file__).resolve().parents[3]
 OUTDIR = ROOT / "docs" / "report" / "figures"
@@ -1267,74 +1269,270 @@ def fig13():
 
 
 # ---------------------------------------------------------------------------
-# Fig 14: scaling curves (digitized)
+# Fig 14-16: scaling experiments (real CSVs in research/scaling/)
+#   fig14  endpoint scaling curves: data efficiency & model width
+#   fig15  training-curve clusters: width N / data fraction D vs tokens seen
+#   fig16  width cluster vs estimated training compute (6ND FLOPs)
 # ---------------------------------------------------------------------------
+SCALING_DIR = ROOT / "research" / "scaling"
+SCALE_COLORS = ["#9AA3AD", SKY, BLUE, ORANGE]   # ordered by the scale variable
+CURVE_STR_COLS = {"cluster", "run", "scale_var"}
+
+
+def load_scaling_tables():
+    de = sorted(read_csv(SCALING_DIR / "data_efficiency.csv"),
+                key=lambda r: float(r["data_fraction"]))
+    mw = sorted(read_csv(SCALING_DIR / "model_width.csv"),
+                key=lambda r: int(r["width"]))
+    return de, mw
+
+
+def load_train_curves():
+    """Rows of research/scaling/train_curves.csv grouped by run."""
+    runs = {}
+    for r in read_csv(SCALING_DIR / "train_curves.csv"):
+        row = {k: (v if k in CURVE_STR_COLS else float(v)) for k, v in r.items()}
+        runs.setdefault(r["run"], {"cluster": r["cluster"], "rows": []})["rows"].append(row)
+    for ent in runs.values():
+        ent["rows"].sort(key=lambda x: x["epoch"])
+    return runs
+
+
+def _densify(xy, step=2.0):
+    """Insert points along each polyline segment so every step is <= `step` px."""
+    parts = [xy[:1]]
+    for a, b in zip(xy[:-1], xy[1:]):
+        n = max(1, int(np.hypot(*(b - a)) / step))
+        if n > 1:
+            t = np.linspace(0.0, 1.0, n + 1)[1:-1, None]
+            parts.append(a + (b - a) * t)
+        parts.append(b[None, :])
+    return np.vstack(parts)
+
+
+DEFAULT_CANDIDATES = [
+    ("center", "bottom", 0.0, 4.0), ("center", "top", 0.0, -4.0),
+    ("left", "bottom", 3.5, 2.0), ("right", "bottom", -3.5, 2.0),
+    ("left", "top", 3.5, -2.0), ("right", "top", -3.5, -2.0),
+    ("center", "bottom", 0.0, 9.5), ("center", "top", 0.0, -9.5),
+    ("left", "top", 5.0, -7.0), ("right", "top", -5.0, -7.0),
+    ("left", "bottom", 5.0, 7.0), ("right", "bottom", -5.0, 7.0),
+]
+
+
+def place_labels(ax, items, fontsize=6.2, color=DARK, pad=2.5):
+    """Annotate points with value labels avoiding plotted lines and each other.
+
+    items: list of (x, y, text) or (x, y, text, candidates) where candidates is
+    a list of (ha, va, dx, dy) offsets in points.  Each label tries the
+    candidates in order and keeps the first collision-free one (or the least
+    bad one).
+    """
+    fig = ax.figure
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    ax_box = ax.get_window_extent(renderer)
+    line_pts = []
+    for ln in ax.get_lines():
+        if ln.get_linestyle() in ("None", "none", ""):
+            continue
+        xy = ax.transData.transform(np.column_stack([ln.get_xdata(), ln.get_ydata()]))
+        line_pts.append(_densify(xy, step=2.0))
+    placed = []
+
+    def cost(bb):
+        c = 0
+        if (bb.x0 < ax_box.x0 + 1 or bb.x1 > ax_box.x1 - 1 or
+                bb.y0 < ax_box.y0 + 1 or bb.y1 > ax_box.y1 - 1):
+            c += 500
+        x0, y0, x1, y1 = bb.x0 - pad, bb.y0 - pad, bb.x1 + pad, bb.y1 + pad
+        for pts in line_pts:
+            c += int(((pts[:, 0] >= x0) & (pts[:, 0] <= x1) &
+                      (pts[:, 1] >= y0) & (pts[:, 1] <= y1)).sum())
+        pb = bb.expanded(1.0, 1.0).padded(1.5)
+        for ob in placed:
+            if pb.overlaps(ob):
+                c += 200
+        return c
+
+    for item in items:
+        if len(item) == 4:
+            x, y, s, cands = item
+        else:
+            x, y, s = item
+            cands = DEFAULT_CANDIDATES
+        best = None
+        for ha, va, dx, dy in cands:
+            ann = ax.annotate(s, xy=(x, y), xytext=(dx, dy), textcoords="offset points",
+                              ha=ha, va=va, fontsize=fontsize, color=color, zorder=6)
+            bb = ann.get_window_extent(renderer)
+            c = cost(bb)
+            if best is None or c < best[0]:
+                if best is not None:
+                    best[1].remove()
+                best = (c, ann, bb)
+            else:
+                ann.remove()
+            if best[0] == 0:
+                break
+        placed.append(best[2].expanded(1.0, 1.0).padded(1.5))
+
+
 def fig14():
-    d = load_json(ROOT / "docs/report/data/scaling_digitized.json")
-    frac = d["data_fraction"]
-    labels = d["model_params_label"]
-    fig, axes = plt.subplots(2, 2, figsize=(6.6, 4.45))
-    fig.subplots_adjust(wspace=0.34, hspace=0.46, left=0.1, right=0.985, top=0.95, bottom=0.11)
+    de, mw = load_scaling_tables()
+    de_xt = [f"{float(r['data_fraction']) * 100:g}%\n{int(r['n_songs'])} songs" for r in de]
+    mw_xt = []
+    for r in mw:
+        n = int(r["n_params"])
+        size = f"{n / 1e3:,.0f}k" if n < 1e6 else f"{n / 1e6:.2f}M"
+        mw_xt.append(f"{size}\nwidth {int(r['width'])}")
 
-    ax = axes[0, 0]
-    lightgrid(ax)
-    vals = d["data_token_ce"]
-    ax.plot(range(4), vals, marker="o", color=BLUE, ms=3.4)
-    for i, v in enumerate(vals):
-        ax.text(i, v + 0.018, f"{v:.3f}", ha="center", fontsize=6.2)
-    ax.set_xticks(range(4))
-    ax.set_xticklabels([f"{f:g}%" for f in frac])
-    ax.set_xlabel("Training data fraction")
-    ax.set_ylabel("Val. token CE (10% / 50%)")
-    ax.set_ylim(0.54, 0.83)
-    panel(ax, "a")
+    fig, axes = plt.subplots(2, 2, figsize=(6.6, 4.6))
+    fig.subplots_adjust(wspace=0.30, hspace=0.50, left=0.09, right=0.985, top=0.95, bottom=0.12)
 
-    ax = axes[0, 1]
-    lightgrid(ax)
-    vals = d["data_pitch"]
-    ax.plot(range(4), vals, marker="o", color=GREEN, ms=3.4)
-    for i, v in enumerate(vals):
-        ax.text(i, v + 0.01, f"{v:.3f}", ha="center", fontsize=6.2)
-    ax.set_xticks(range(4))
-    ax.set_xticklabels([f"{f:g}%" for f in frac])
-    ax.set_xlabel("Training data fraction")
-    ax.set_ylabel("Val. 10% pitch accuracy")
-    ax.set_ylim(0.57, 0.76)
-    panel(ax, "b")
+    def panel_curve(ax, vals, xt, xlabel, ylabel, ylim, letter, color, marker):
+        lightgrid(ax)
+        ax.plot(range(len(vals)), vals, marker=marker, color=color, ms=3.5, lw=1.35, zorder=3)
+        ax.set_xticks(range(len(vals)))
+        ax.set_xticklabels(xt, fontsize=6.8)
+        ax.set_xlim(-0.35, len(vals) - 0.65)
+        ax.set_ylim(*ylim)
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel(ylabel)
+        # place value labels after the final axes limits are fixed
+        place_labels(ax, [(i, v, f"{v:.4f}") for i, v in enumerate(vals)])
+        panel(ax, letter)
 
-    ax = axes[1, 0]
-    lightgrid(ax)
-    vals = d["width_token_ce"]
-    ax.plot(range(4), vals, marker="s", color=BLUE, ms=3.4)
-    for i, v in enumerate(vals):
-        ax.text(i, v + 0.018, f"{v:.3f}", ha="center", fontsize=6.2)
-    ax.set_xticks(range(4))
-    ax.set_xticklabels(labels)
-    ax.set_xlabel("Model parameters (width 96/128/192/256)")
-    ax.set_ylabel("Val. token CE (10% / 50%)")
-    ax.set_ylim(0.5, 0.9)
-    panel(ax, "c")
-
-    ax = axes[1, 1]
-    lightgrid(ax)
-    vals = d["width_pitch"]
-    ax.plot(range(4), vals, marker="s", color=GREEN, ms=3.4)
-    for i, v in enumerate(vals):
-        ax.text(i, v + 0.01, f"{v:.3f}", ha="center", fontsize=6.2)
-    ax.set_xticks(range(4))
-    ax.set_xticklabels(labels)
-    ax.set_xlabel("Model parameters")
-    ax.set_ylabel("Val. 10% pitch accuracy")
-    ax.set_ylim(0.40, 0.81)
-    panel(ax, "d")
+    panel_curve(axes[0, 0], [float(r["val_token_ce"]) for r in de], de_xt,
+                "Training data fraction", "Val. token CE (10% / 50%)",
+                (0.545, 0.825), "a", BLUE, "o")
+    panel_curve(axes[0, 1], [float(r["val_pitch_10"]) for r in de], de_xt,
+                "Training data fraction", "Val. 10% pitch accuracy",
+                (0.57, 0.78), "b", GREEN, "o")
+    panel_curve(axes[1, 0], [float(r["val_token_ce"]) for r in mw], mw_xt,
+                "Model parameters (width)", "Val. token CE (10% / 50%)",
+                (0.505, 0.885), "c", BLUE, "s")
+    panel_curve(axes[1, 1], [float(r["val_pitch_10"]) for r in mw], mw_xt,
+                "Model parameters (width)", "Val. 10% pitch accuracy",
+                (0.395, 0.80), "d", GREEN, "s")
     save(fig, "fig14_scaling.png")
+
+
+def fig15():
+    de, _ = load_scaling_tables()
+    runs = load_train_curves()
+    songs = {round(float(r["data_fraction"]), 3): int(r["n_songs"]) for r in de}
+    width_keys = ["scale_width_96", "scale_width_128", "scale_width_192", "scale_width_256"]
+    data_keys = ["scale_data_0125", "scale_data_0250", "scale_data_0500", "scale_data_1000"]
+
+    labels = {}
+    for run in width_keys:
+        r0 = runs[run]["rows"][0]
+        labels[run] = f"width {int(r0['width'])} ({r0['n_params'] / 1e6:.2f}M)"
+    for run in data_keys:
+        frac = round(runs[run]["rows"][0]["data_fraction"], 3)
+        labels[run] = f"{frac * 100:g}% ({songs.get(frac, '?')} songs)"
+
+    fig, axes = plt.subplots(2, 2, figsize=(6.6, 4.75))
+    fig.subplots_adjust(wspace=0.30, hspace=0.46, left=0.095, right=0.985, top=0.95, bottom=0.105)
+
+    def curve_panel(ax, keys, ykey, ylabel, ylim, letter, xlabel=None):
+        lightgrid(ax)
+        handles = []
+        for k, run in enumerate(keys):
+            rr = runs[run]["rows"]
+            ax.plot([r["tokens_seen"] / 1e6 for r in rr], [r[ykey] for r in rr],
+                    color=SCALE_COLORS[k], lw=1.05, label=labels[run], zorder=3)
+            for r in rr:
+                if r["selected"] == 1:
+                    ax.plot(r["tokens_seen"] / 1e6, r[ykey], marker="*", ms=8.2,
+                            color=SCALE_COLORS[k], markeredgecolor=DARK, markeredgewidth=0.35,
+                            ls="none", zorder=5)
+            handles.append(Line2D([], [], color=SCALE_COLORS[k], lw=1.05, label=labels[run]))
+        handles.append(Line2D([], [], marker="*", ms=6.5, ls="none", color=GRAY,
+                              markeredgecolor=DARK, markeredgewidth=0.3, label="selected epoch"))
+        ax.set_xscale("log")
+        ax.set_xlim(0.045, 300)
+        ax.set_ylim(*ylim)
+        ax.set_xticks([0.1, 1, 10, 100])
+        ax.set_xticklabels(["0.1", "1", "10", "100"])
+        ax.xaxis.set_minor_formatter(NullFormatter())
+        ax.set_ylabel(ylabel)
+        if xlabel:
+            ax.set_xlabel(xlabel)
+        ax.legend(handles=handles, loc="upper right", fontsize=5.8, handlelength=1.25,
+                  labelspacing=0.28, borderaxespad=0.25)
+        panel(ax, letter)
+
+    curve_panel(axes[0, 0], width_keys, "val_token_ce_mean", "Val. token CE (10% / 50%)",
+                (0.45, 3.05), "a")
+    curve_panel(axes[0, 1], width_keys, "val_pitch_ce_mean", "Val. pitch CE (10% / 50%)",
+                (0.95, 4.9), "b")
+    curve_panel(axes[1, 0], data_keys, "val_token_ce_mean", "Val. token CE (10% / 50%)",
+                (0.45, 3.6), "c", xlabel="Training tokens seen (M, log scale)")
+    curve_panel(axes[1, 1], data_keys, "val_pitch_ce_mean", "Val. pitch CE (10% / 50%)",
+                (1.0, 4.85), "d", xlabel="Training tokens seen (M, log scale)")
+    save(fig, "fig15_scaling_curves.png")
+
+
+def fig16():
+    runs = load_train_curves()
+    keys = ["scale_width_96", "scale_width_128", "scale_width_192", "scale_width_256"]
+    # endpoint labels: the last two endpoints are close in log-x, so the
+    # widest model takes a label to the right of its point.
+    ep_cands = [
+        [("center", "bottom", 0, 4), ("left", "bottom", 3.5, 2), ("right", "bottom", -3.5, 2),
+         ("center", "top", 0, -4), ("center", "bottom", 0, 9.5), ("center", "top", 0, -9.5)],
+        [("center", "bottom", 0, 4), ("right", "bottom", -3.5, 2), ("left", "bottom", 3.5, 2),
+         ("center", "top", 0, -4), ("center", "bottom", 0, 9.5), ("center", "top", 0, -9.5)],
+        [("center", "bottom", 0, 4), ("left", "top", 3.5, -2), ("left", "bottom", 3.5, 2),
+         ("right", "bottom", -3.5, 2), ("center", "bottom", 0, 9.5), ("center", "top", 0, -9.5)],
+        [("left", "center", 5, 0), ("left", "bottom", 4, 2), ("left", "top", 4, -2),
+         ("center", "top", 0, -4), ("center", "bottom", 0, 4), ("right", "center", -5, 0)],
+    ]
+    fig, axes = plt.subplots(1, 2, figsize=(6.6, 2.85))
+    fig.subplots_adjust(wspace=0.30, left=0.085, right=0.985, top=0.95, bottom=0.215)
+
+    for ax, ykey, ylabel, ylim, letter in [
+        (axes[0], "val_token_ce_mean", "Val. token CE (10% / 50%)", (0.45, 3.05), "a"),
+        (axes[1], "val_pitch_ce_mean", "Val. pitch CE (10% / 50%)", (0.95, 4.9), "b"),
+    ]:
+        lightgrid(ax)
+        handles, items = [], []
+        for k, run in enumerate(keys):
+            rr = runs[run]["rows"]
+            n = rr[0]["n_params"]
+            x = [r["flops_est"] / 1e15 for r in rr]
+            y = [r[ykey] for r in rr]
+            lab = f"width {int(rr[0]['width'])} ({n / 1e6:.2f}M) · {x[-1]:.2f} PFLOPs"
+            ax.plot(x, y, color=SCALE_COLORS[k], lw=1.05, label=lab, zorder=3)
+            handles.append(Line2D([], [], color=SCALE_COLORS[k], lw=1.05, label=lab))
+            for r in rr:
+                if r["selected"] == 1:
+                    ax.plot(r["flops_est"] / 1e15, r[ykey], marker="*", ms=8.2,
+                            color=SCALE_COLORS[k], markeredgecolor=DARK, markeredgewidth=0.35,
+                            ls="none", zorder=5)
+            items.append((x[-1], y[-1], f"{y[-1]:.3f}", ep_cands[k]))
+        ax.set_xscale("log")
+        ax.set_xlim(0.0015, 30)
+        ax.set_ylim(*ylim)
+        ax.set_xticks([0.01, 0.1, 1, 10])
+        ax.set_xticklabels(["0.01", "0.1", "1", "10"])
+        ax.xaxis.set_minor_formatter(NullFormatter())
+        ax.set_xlabel("Estimated compute 6ND (PFLOPs, log scale)")
+        ax.set_ylabel(ylabel)
+        place_labels(ax, items)
+        ax.legend(handles=handles, loc="upper right", fontsize=5.8, handlelength=1.25,
+                  labelspacing=0.28, borderaxespad=0.25)
+        panel(ax, letter)
+    save(fig, "fig16_scaling_flops.png")
 
 
 FIGURES = {
     "fig00": fig00_pipeline, "fig01": fig01, "fig02": fig02, "fig03": fig03,
     "fig04": fig04, "fig05": fig05, "fig06": fig06, "fig07": fig07,
     "fig08": fig08, "fig09": fig09, "fig10": fig10, "fig11": fig11,
-    "fig12": fig12, "fig13": fig13, "fig14": fig14,
+    "fig12": fig12, "fig13": fig13, "fig14": fig14, "fig15": fig15, "fig16": fig16,
 }
 
 

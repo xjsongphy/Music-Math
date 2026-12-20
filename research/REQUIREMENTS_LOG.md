@@ -84,3 +84,13 @@
 - 用户提供 OpenReview 论文 `https://openreview.net/pdf?id=HG9OHffO1h` 作为样式参考；该站点被浏览器验证拦截（403/Turnstile），改为在 arXiv 拉取 10 篇高引顶会论文的架构图/管线图作为对照：Transformer (1706.03762)、ResNet (1512.03385)、ViT (2010.11929)、BERT (1810.04805)、DDPM (2006.11239)、MaskGIT (2202.04200)、Mamba (2312.00752)、LLaMA (2302.13971)、Latent Diffusion (2112.10752)、DiT (2212.09748)。
 - 归纳出的规范：细黑描边 + 粉彩填充（按模块语义分色）、张量形状写在框内、⊕ 运算符圆圈、弧形/旁路残差、×N 重复标记、虚线放大引线、底部图例定义线型语义、变体并排对照。
 - 四张图（`fig00_data_pipeline`、`fig01_encoding`、`fig02_architecture`、`fig03_diffusion`）按该规范重画；图注同步更新；仍只改 00–03 章的图。
+
+## 2026-12-20 — fig09 / fig09b 训练曲线簇与目录对齐
+- 依据“训练曲线簇”要求（每条曲线 = 一次完整训练，簇内只差 width 或数据比例；x = 累计 token / steps / FLOPs；y = 固定 mask 的 val pitch CE / token CE），新增 `research/src/scaling_curves.py` 产出 `research/scaling/train_curves*.csv`，配图新增 fig09（2×2 两簇）与 fig09b（宽度簇 x = 6ND FLOPs）。
+- 仓库切换到远程 `report` 分支（`docs/report/` Typst 报告 + `demos/` + `archive/` 新布局）后，把旧版配图包与 fig09/fig09b 迁入 `archive/legacy_report_figure_kit/`，路径改为 `demos/long_1024/` 与 `archive/legacy_report_figures_out/`；`research/scripts/{scaling_linux.run_all_linux}.sh`、根 README 与 `research/src/scaling_*.py` 文档同步更新；旧 LaTeX 草稿移入 `archive/legacy_report_tex_draft/`，diffusion_tutorial 本地数据移回 `demos/diffusion_tutorial/data/`。
+
+
+## 2026-12-20 — 用 research/scaling 真实 CSV 重画 scaling 图并改写第 7 章
+- 用 `research/scaling/{data_efficiency,model_width,train_curves}.csv` 重画 `fig14_scaling.png`（数据效率/模型宽度末端曲线），新增 `fig15_scaling_curves.png`（宽度簇与数据簇训练曲线）与 `fig16_scaling_flops.png`（宽度簇 x=6ND 估算算力）；绘图风格与当前 report 其他图一致（Arial、Okabe-Ito 配色、无内嵌标题、4 位小数标注）。
+- 删除旧像素数字化脚本 `docs/report/scripts/digitize_scaling.py` 及产物 `docs/report/data/scaling_digitized.json`、`source_fig08_scaling.png`（git 可恢复）。
+- 重写 `docs/report/sections/07_scaling.typ`（2 图 3 表，数值取 4 位小数并与 CSV 逐项核对），同步更新摘要、结论、附录、`docs/report/README.md` 与根 `README.md`（17 张图 fig00–fig16）；本地无 typst，未重编译 `main.pdf`。

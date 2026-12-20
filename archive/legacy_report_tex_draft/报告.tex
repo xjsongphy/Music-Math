@@ -1,0 +1,185 @@
+\documentclass[a4paper]{ctexart}
+\usepackage{geometry}
+
+\usepackage{caption} % 图表标题
+\usepackage{float} % 浮动体
+\usepackage{graphicx} % 插图片
+\usepackage{subfig} % 子图片
+\usepackage{longtable} % 长表格
+
+\usepackage{amsmath} % 数学公式
+\usepackage{amssymb} % 数学符号
+\usepackage{amsthm} % 定理环境
+\usepackage{braket} % 左右矢
+
+\usepackage{fancyhdr} % 页眉页脚
+\usepackage{lastpage} % 最后一页
+
+\usepackage{ulem} % 标记线
+
+\usepackage{cite} % 引用
+
+\usepackage{tikz}
+
+\usepackage{listings}
+\usepackage{xcolor}
+
+\geometry{
+  a4paper,
+  left=2.5cm,
+  right=2.5cm,
+  top=2cm,
+  bottom=1.6cm
+}
+
+\pagestyle{fancy} %页脚页眉
+\headheight=13pt
+\fancyhead[R]{}
+\fancyhead[L]{}
+\fancyfoot[C]{\songti 第\thepage 页}
+\renewcommand{\headrulewidth}{0.02cm}
+\renewcommand{\footrulewidth}{0.02cm}
+\fancypagestyle{first}{
+    \fancyhead{}
+    \fancyfoot{}
+}
+
+\captionsetup{
+    skip=0bp
+}
+
+\ctexset{  %字体设置
+    punct=quanjiao,
+    autoindent=true,
+    contentsname={目录},
+    figurename={图},
+    tablename={表},
+    abstractname={摘\quad 要},
+    bibname={参考文献},
+    section={
+        format=\zihao{3}\fangsong,
+        number=\Roman{section}
+    },
+    subsection={
+        format=\zihao{4}\fangsong,
+        number=\Roman{section}.\arabic{subsection}
+    },
+    subsubsection={
+        format=\zihao{-4}\fangsong,
+        number=\Roman{section}.\arabic{subsection}.\arabic{subsubsection}
+    }
+}
+
+\lstset{
+    numbers=left, % 显示行号
+    numberstyle=\fontsize{9}{10}\ttfamily, % 行号字体
+    keywordstyle=\color{blue!70}, % 关键字颜色
+    commentstyle=\color{red!50!green!50!blue!50}, % 注释颜色
+    language = c,
+    basicstyle=\fontsize{10}{10}\ttfamily,
+    xleftmargin=2em, xrightmargin=2em, aboveskip=1em,
+}
+
+\renewcommand{\d}{\mathrm{d}}
+\newcommand{\e}{\mathrm{e}}
+
+\usepackage{xcolor}
+\definecolor{codebg}{HTML}{d8eeca}   % 背景色，按需改
+ 
+\newcommand\code[1]{%
+  {\setlength{\fboxsep}{2pt}%        % 内边距；默认 3pt 偏胖
+   \colorbox{codebg}{\ttfamily #1}}}
+
+\begin{document}
+\begin{center}
+    \zihao{3}\heiti “旋律的扰动和重建”研究报告\\
+    \zihao{4}\fangsong 名字,名字,名字,名字,\\
+\end{center}
+\section{引言与示例}
+扩散模型是一种生成式模型，可以通过“逐步加噪”和“逐步去噪”学习数据分布。其输入为带有噪声的数据，输出为去除部分噪声后的数据。训练模型时，人为地将原始数据一步步加噪，每步只加很小噪声，训练模型去除这些噪声的能力。使用模型时，输入纯噪声（或只带有极少信息）数据，让模型反复去噪，最后输出清晰数据。
+\begin{figure}[H]
+    \centering
+    \tikzset{
+        box/.style ={
+        rectangle, %矩形节点
+        rounded corners =5pt, %圆角
+        minimum width =20pt, %最小宽度
+        minimum height =20pt, %最小高度
+        inner sep=5pt, %文字和边框的距离
+        anchor=center,
+        draw = black,
+        }
+    }
+    \begin{tikzpicture}[line width=0.8pt]
+        \node[box] (0) at(0,0) {data0};
+        \node[box] (1) at(2,0) {data1};
+        \node[box] (2) at(4,0) {data2};
+        \node[box] (3) at(6,0) {data3};
+        \node[box] (n1) at (1,1.5) {noise};
+        \node[box] (n2) at (3,1.5) {noise};
+        \node[box] (n3) at (5,1.5) {noise};
+        \node[box] (m1) at (1,-1.5) {model};
+        \node[box] (m2) at (3,-1.5) {model};
+        \node[box] (m3) at (5,-1.5) {model};
+        \draw[->] (0)--(1);
+        \draw[->] (1)--(2);
+        \draw[->] (2)--(3);
+        \draw[->,red!70!black] (n1)--(1,0);
+        \draw[->,red!70!black] (n2)--(3,0);
+        \draw[->,red!70!black] (n3)--(5,0);
+        \draw[->,blue!70!black] (1)--(m1);
+        \draw[->,blue!70!black] (2)--(m2);
+        \draw[->,blue!70!black] (3)--(m3);
+        \draw[green!70!black] (0)--(m1);
+        \draw[green!70!black] (1)--(m2);
+        \draw[green!70!black] (2)--(m3);
+        \draw[->,red!70!black] (8,1)--(9,1);
+        \node at (10,1) {添加噪声};
+        \draw[->,blue!70!black] (8,0)--(9,0);
+        \node at (10,0) {模型输入};
+        \draw[green!70!black] (8,-1)--(9,-1);
+        \node at (10,-1) {输出比对};
+    \end{tikzpicture}
+    \setlength{\abovecaptionskip}{10pt}
+    \caption{扩散模型训练（加噪）示意图}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \tikzset{
+        box/.style ={
+        rectangle, %矩形节点
+        rounded corners =5pt, %圆角
+        minimum width =20pt, %最小宽度
+        minimum height =20pt, %最小高度
+        inner sep=5pt, %文字和边框的距离
+        anchor=center,
+        draw = black,
+        }
+    }
+    \begin{tikzpicture}[line width=0.8pt]
+        \node[box] (0) at(0,0) {output};
+        \node[box] (1) at(2,0) {step2};
+        \node[box] (2) at(4,0) {step1};
+        \node[box] (3) at(6,0) {noise};
+        \node[box] (m1) at (1,-1.5) {model};
+        \node[box] (m2) at (3,-1.5) {model};
+        \node[box] (m3) at (5,-1.5) {model};
+        \draw[->,blue!70!black] (1)--(m1);
+        \draw[->,blue!70!black] (2)--(m2);
+        \draw[->,blue!70!black] (3)--(m3);
+        \draw[->,green!70!black] (m1)--(0);
+        \draw[->,green!70!black] (m2)--(1);
+        \draw[->,green!70!black] (m3)--(2);
+        \draw[->,blue!70!black] (8,0)--(9,0);
+        \node at (10,0) {模型输入};
+        \draw[->,green!70!black] (8,-1)--(9,-1);
+        \node at (10,-1) {模型输出};
+    \end{tikzpicture}
+    \setlength{\abovecaptionskip}{10pt}
+    \caption{扩散模型使用（去噪）示意图}
+\end{figure}
+
+扩散模型有很广泛的应用，例如，将模型输入设置为“图片+描述图片的文字”，每步对图片添加噪声，训练模型根据文字还原图片的能力，就得到了“文生图”能力。我们用两个简洁的例子说明扩散模型。
+\subsection{示例：点云}
+数据是二维平面中的4000个点，聚成双月型。
+\end{document}

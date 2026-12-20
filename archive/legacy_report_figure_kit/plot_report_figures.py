@@ -8,7 +8,7 @@
     python plot_report_figures.py --list           # 查看图清单
     python plot_report_figures.py --runs long_prog_1024_full,long_rec_1024,long_gen_1024
 
-输出默认写到 <repo>/report_figures_out/。
+输出默认写到 <repo>/archive/legacy_report_figures_out/。
 只读仓库文件，不会修改它们。每张图独立 try/except：缺数据的图会打印原因并跳过。
 
 只依赖 numpy + matplotlib（Pillow 随 matplotlib 自动安装），不依赖 torch / pandas / 仓库代码。
@@ -31,6 +31,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib import font_manager
 from matplotlib.patches import Patch, Rectangle
+from matplotlib.ticker import FuncFormatter, NullFormatter
 
 # --------------------------------------------------------------------------- 常量
 
@@ -163,7 +164,7 @@ def _find_repo(explicit):
         if c in seen:
             continue
         seen.add(c)
-        if (c / "LONG_DEMO" / "metrics" / "summary.csv").is_file():
+        if (c / "demos" / "long_1024" / "metrics" / "summary.csv").is_file():
             return c
         if (c / "research" / "src" / "long_data.py").is_file():
             return c
@@ -306,7 +307,7 @@ def fig01(repo, out, **kw):
 def _compose_recon_grid(repo, out, case, sample, title, filename, levels=(25, 50, 75, 90)):
     from PIL import Image
 
-    base = repo / "LONG_DEMO" / "reconstruction" / case
+    base = repo / "demos" / "long_1024" / "reconstruction" / case
     cols = [
         ("reference", "reference.png", T("原旋律（reference）", "reference")),
         ("noisy", "noisy.png", T("加遮盖（扰动输入）", "noisy input")),
@@ -349,8 +350,8 @@ def _compose_recon_grid(repo, out, case, sample, title, filename, levels=(25, 50
 
 
 def fig02(repo, out, **kw):
-    if not (repo / "LONG_DEMO" / "reconstruction").is_dir():
-        raise Skip("未找到 LONG_DEMO/reconstruction/")
+    if not (repo / "demos" / "long_1024" / "reconstruction").is_dir():
+        raise Skip("未找到 demos/long_1024/reconstruction/")
     done = 0
     ok = _compose_recon_grid(
         repo, out, "test", "00",
@@ -365,7 +366,7 @@ def fig02(repo, out, **kw):
         "fig02b_recon_grid_onerepublic.png")
     done += int(ok)
     if done == 0:
-        raise Skip("LONG_DEMO/reconstruction/ 下没有成对的 reference/noisy/prediction PNG")
+        raise Skip("demos/long_1024/reconstruction/ 下没有成对的 reference/noisy/prediction PNG")
 
 
 # --------------------------------------------------------------------------- 图 3：长序列重建主结果
@@ -387,15 +388,15 @@ SPLIT_LABEL = {"val": T("验证集 val", "val"), "test": "test", "onerepublic": 
 
 def fig03(repo, out, **kw):
     prog = repo / "research" / "runs" / "long_prog_1024_full" / "summary.csv"
-    direct = repo / "LONG_DEMO" / "metrics" / "summary.csv"
+    direct = repo / "demos" / "long_1024" / "metrics" / "summary.csv"
     if prog.is_file():
         main_path, main_label = prog, T("渐进式 512→1024 最终主模型（research/runs/long_prog_1024_full/summary.csv）",
                                         "progressive 512->1024 final model")
     elif direct.is_file():
-        main_path, main_label = direct, T("直接 1024 模型（仓库 LONG_DEMO/metrics/summary.csv；渐进式最终版在学长机器的 research/runs/long_prog_1024_full/）",
+        main_path, main_label = direct, T("直接 1024 模型（仓库 demos/long_1024/metrics/summary.csv；渐进式最终版在学长机器的 research/runs/long_prog_1024_full/）",
                                           "direct 1024 model (repo summary.csv)")
     else:
-        raise Skip("缺少 LONG_DEMO/metrics/summary.csv（以及 research/runs/long_prog_1024_full/summary.csv）")
+        raise Skip("缺少 demos/long_1024/metrics/summary.csv（以及 research/runs/long_prog_1024_full/summary.csv）")
     rows = _load_summary_rows(main_path)
     direct_rows = _load_summary_rows(direct) if (main_path != direct and direct.is_file()) else None
 
@@ -518,9 +519,9 @@ def _bar_pair(ax, labels, real_vals, gen_vals, real_name, gen_name, fmt="{:.3f}"
 
 
 def fig04(repo, out, **kw):
-    p = repo / "LONG_DEMO" / "metrics" / "compare.json"
+    p = repo / "demos" / "long_1024" / "metrics" / "compare.json"
     if not p.is_file():
-        raise Skip("未找到 LONG_DEMO/metrics/compare.json")
+        raise Skip("未找到 demos/long_1024/metrics/compare.json")
     d = _read_json(p)
     real = d.get("real", {}).get("1024")
     gen = d.get("generated", {}).get("1024")
@@ -581,17 +582,17 @@ def fig04(repo, out, **kw):
 # --------------------------------------------------------------------------- 图 5：生成样本的局部统计分布
 
 
-REAL_MEAN_INTERVAL_1024 = 2.22  # 来自 LONG_DEMO/RESULTS.md 的 1024 真实参照（compare.json 未收录该字段）
+REAL_MEAN_INTERVAL_1024 = 2.22  # 来自 demos/long_1024/RESULTS.md 的 1024 真实参照（compare.json 未收录该字段）
 
 
 def fig05(repo, out, **kw):
-    ps_path = repo / "LONG_DEMO" / "metrics" / "long_per_sample.json"
+    ps_path = repo / "demos" / "long_1024" / "metrics" / "long_per_sample.json"
     if not ps_path.is_file():
-        raise Skip("未找到 LONG_DEMO/metrics/long_per_sample.json")
+        raise Skip("未找到 demos/long_1024/metrics/long_per_sample.json")
     ps = _read_json(ps_path)
     if not isinstance(ps, list) or not ps:
         raise Skip("long_per_sample.json 为空")
-    cmp_path = repo / "LONG_DEMO" / "metrics" / "compare.json"
+    cmp_path = repo / "demos" / "long_1024" / "metrics" / "compare.json"
     real = {}
     if cmp_path.is_file():
         real = _read_json(cmp_path).get("real", {}).get("1024", {}) or {}
@@ -647,9 +648,9 @@ def _log_xticks(ax, xs):
 
 
 def fig06(repo, out, **kw):
-    p = repo / "LONG_DEMO" / "metrics" / "window_length_compare.json"
+    p = repo / "demos" / "long_1024" / "metrics" / "window_length_compare.json"
     if not p.is_file():
-        raise Skip("未找到 LONG_DEMO/metrics/window_length_compare.json")
+        raise Skip("未找到 demos/long_1024/metrics/window_length_compare.json")
     rows = sorted(_read_json(p), key=lambda r: r["L"])
     if not rows:
         raise Skip("window_length_compare.json 为空")
@@ -924,6 +925,261 @@ def fig08(repo, out, scaling_dir=None, **kw):
     _save(fig, out, "fig08_scaling.png")
 
 
+# 图 9：scaling 训练曲线簇（每条线 = 一次完整训练，簇内只差一个规模变量）
+
+
+def _curve_scale_label(cluster, r):
+    """Legend label for one curve from the first CSV row of that run."""
+    if cluster == "width":
+        w = _f(r.get("width"))
+        np_ = _f(r.get("n_params"))
+        lab = T(f"width {int(w)}", f"width {int(w)}") if w is not None else (r.get("run") or "?")
+        if np_:
+            lab += f" ({np_ / 1e6:.2f}M)"
+        return lab
+    fr = _f(r.get("data_fraction"))
+    if fr is not None:
+        return T(f"数据 {fr * 100:g}%", f"D = {fr * 100:g}%")
+    return r.get("run") or "?"
+
+
+# 算力横轴（x = 估算训练 FLOPs = 6 × N × tokens_seen，单位 PFLOPs = 10^15 FLOPs）
+CURVE_FLOPS = {
+    "label": T("估算训练算力 6ND（PFLOPs = 10^15 FLOPs；对数轴）",
+               "estimated training FLOPs 6ND (PFLOPs, log)"),
+    "fmt": lambda v: f"{v:g}P",
+}
+
+
+def _curve_flops_at(meta, tokens_seen):
+    """某一 epoch 的估算训练算力（PFLOPs）：优先 6*N*tokens_seen；缺 n_params 时按
+    flops_est / tokens_seen 的比例从该 run 首行外推。"""
+    if tokens_seen is None:
+        return None
+    n_par = _f(meta.get("n_params"))
+    if n_par is not None:
+        return 6.0 * n_par * tokens_seen / 1e15
+    f1, t1 = _f(meta.get("flops_est")), _f(meta.get("tokens_seen"))
+    if f1 is not None and t1:
+        return f1 / t1 * tokens_seen / 1e15
+    return None
+
+
+def _load_train_curves(sdir):
+    """读 train_curves.csv -> (rows, curves)；curves[cluster][run] = {meta, pts}。"""
+    rows = _rows_clean(sdir / "train_curves.csv")
+    if not rows:
+        raise Skip(f"未找到 {sdir}/train_curves.csv（由 research/src/scaling_curves.py 从 "
+                   "runs/scale_*/history.json 生成；训练完成后重跑 scaling 流程即可）")
+    need = ["cluster", "run", "epoch", "tokens_seen", "val_pitch_ce_mean", "val_token_ce_mean"]
+    missing = [k for k in need if k not in rows[0]]
+    if missing:
+        raise Skip(f"train_curves.csv 缺少列 {missing}")
+
+    # 按簇拼接每条曲线的逐 epoch 点
+    curves = {"width": {}, "data": {}}
+    for r in rows:
+        cl = (r.get("cluster") or "").strip()
+        if cl not in curves:
+            continue
+        name = r.get("run")
+        c = curves[cl].setdefault(name, {"meta": r, "pts": []})
+        ep, tok = _f(r.get("epoch")), _f(r.get("tokens_seen"))
+        if ep is None or tok is None:
+            continue
+        c["pts"].append((ep, tok, _f(r.get("val_pitch_ce_mean")),
+                         _f(r.get("val_token_ce_mean")), _f(r.get("selected"))))
+    for cl in curves:
+        for c in curves[cl].values():
+            c["pts"].sort(key=lambda p: p[0])
+        curves[cl] = {k: v for k, v in curves[cl].items() if v["pts"]}
+    if not curves["width"] and not curves["data"]:
+        raise Skip("train_curves.csv 里没有有效曲线")
+    return rows, curves
+
+
+def fig09(repo, out, scaling_dir=None, **kw):
+    sdir = Path(scaling_dir) if scaling_dir else (repo / "research" / "scaling")
+    _, curves = _load_train_curves(sdir)
+
+    cluster_specs = [
+        ("width", T("模型规模簇（数据 100%，仅 width 变化）", "model-size cluster (width)")),
+        ("data", T("数据规模簇（width 192，仅训练数据量变化）", "data-size cluster (fraction)")),
+    ]
+    metric_specs = [
+        ("pitch", T("val pitch CE", "val pitch CE"),
+         T("val pitch CE（固定 mask 10%/50% 均值）", "val pitch CE (fixed mask)"), 2),
+        ("token", T("val token CE", "val token CE"),
+         T("val token CE（固定 mask 10%/50% 均值）", "val token CE (fixed mask)"), 3),
+    ]
+    palette = [C["blue"], C["teal"], C["orange"], C["red"], C["purple"], C["navy"]]
+
+    fig, axes = plt.subplots(2, 2, figsize=(12.8, 8.8))
+    panel_tags = ["(a)", "(b)", "(c)", "(d)"]
+    pi = 0
+    for ci, (cl, cl_title) in enumerate(cluster_specs):
+        cl_curves = curves[cl]
+        # 按规模值排序：width -> width；data -> fraction
+        ordered = sorted(cl_curves.values(),
+                         key=lambda c: (_f(c["meta"].get("width")) if cl == "width"
+                                        else _f(c["meta"].get("data_fraction"))) or 0)
+        for mi, (mkey, mshort, mlabel, yidx) in enumerate(metric_specs):
+            ax = axes[ci][mi]
+            drawn = 0
+            all_x = []
+            for k, c in enumerate(ordered):
+                colr = palette[k % len(palette)]
+                xs = [p[1] / 1e6 for p in c["pts"] if p[yidx] is not None]
+                ys = [p[yidx] for p in c["pts"] if p[yidx] is not None]
+                if not xs:
+                    continue
+                all_x.extend(xs)
+                ax.plot(xs, ys, "-", lw=1.5, color=colr, alpha=0.9,
+                        label=_curve_scale_label(cl, c["meta"]))
+                drawn += 1
+                if mkey == "pitch":  # ★ = selection_pitch.json 选中的 epoch
+                    sel = [p for p in c["pts"] if p[4] == 1 and p[yidx] is not None]
+                    if sel:
+                        ax.scatter([sel[0][1] / 1e6], [sel[0][yidx]], marker="*", s=140,
+                                   color=colr, edgecolor="black", linewidth=0.5, zorder=5)
+            if drawn == 0:
+                ax.set_axis_off()
+                ax.set_title(f"{panel_tags[pi]} {cl_title} · {mshort}\n{T('（无数据）', '(no data)')}",
+                             fontsize=9.5)
+                pi += 1
+                continue
+            xmin, xmax = min(all_x), max(all_x)
+            if xmax > 0 and xmin > 0 and xmax / xmin >= 2:
+                ax.set_xscale("log")
+                ax.set_xlim(xmin / 1.35, xmax * 1.35)
+                ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}M"))
+                ax.xaxis.set_minor_formatter(NullFormatter())
+            ax.set_xlabel(T("累计训练 token 数（百万；对数轴）", "training tokens seen (millions, log)"))
+            ax.set_ylabel(mlabel)
+            ax.grid(alpha=0.3, which="major")
+            ax.legend(fontsize=8, loc="best", framealpha=0.9)
+            ax.set_title(f"{panel_tags[pi]} {cl_title} · {mshort}", fontsize=10)
+            pi += 1
+
+    # 数据簇终点累计 token 的接近程度（等 token 预算时 epochs 按 1/比例 放大；
+    # 整首歌抽样使各子集窗口数的比例略有取整差异）
+    end_note = ""
+    if curves["data"]:
+        ends = [max(p[1] for p in c["pts"]) for c in curves["data"].values()]
+        if len(ends) >= 2 and min(ends) > 0:
+            ratio = max(ends) / min(ends)
+            if ratio < 1.02:
+                end_note = T("数据簇各 curve 终点累计 token 相同（等 token 预算）。",
+                             "Data-cluster curves end at the same token budget.")
+            elif ratio < 1.15:
+                end_note = T(f"数据簇各 curve 终点累计 token 接近（最大/最小 = {ratio:.2f}；"
+                             "等 token 预算，整首歌子集窗口数取整带来的小差异）。",
+                             f"Data-cluster curves end at nearly the same token budget (max/min = {ratio:.2f}).")
+            else:
+                end_note = T(f"数据簇各 curve 终点累计 token 不同（最大/最小 = {ratio:.2f}）。",
+                             f"Data-cluster curves end at different token counts (max/min = {ratio:.2f}).")
+    fig.suptitle(T("图9  scaling 训练曲线簇：固定 mask 验证 loss 随累计训练 token 数"
+                   "（每条线 = 一次完整训练；簇内曲线只差一个规模变量 N 或 D）",
+                   "Fig 9  Scaling training-curve clusters"), fontsize=12.5)
+    fig.text(0.5, 0.008,
+             T("注：固定验证口径 = 前 128 个 val 窗口、固定 mask（seed 4242+t），与训练日志 _fixed_losses 同口径；"
+               "pitch CE 只统计被遮盖的起音位，token CE 统计所有被遮盖位，均取 10%/50% 遮掩盖的均值；"
+               "★ = selection_pitch 选中的 epoch。" + end_note,
+               "Note: fixed val windows and fixed masks (seed 4242+t); pitch CE on masked onsets, "
+               "token CE on all masked sites; 10%/50% averaged. Star = selected epoch." + end_note),
+             ha="center", va="bottom", fontsize=8, color="#555", wrap=True)
+    fig.tight_layout(rect=(0, 0.035, 1, 0.955))
+    _save(fig, out, "fig09_scaling_training_curves.png")
+
+
+def fig09b(repo, out, scaling_dir=None, **kw):
+    """宽度簇的算力视角（x = 估算训练算力 6ND）：1×2，val pitch CE / val token CE。"""
+    sdir = Path(scaling_dir) if scaling_dir else (repo / "research" / "scaling")
+    _, curves = _load_train_curves(sdir)
+    if not curves["width"]:
+        raise Skip("train_curves.csv 里没有 width 簇曲线（需 runs/scale_width_* 已完成训练）")
+    xspec = CURVE_FLOPS
+    ordered = sorted(curves["width"].values(),
+                     key=lambda c: _f(c["meta"].get("width")) or 0)
+    metric_specs = [
+        ("pitch", T("val pitch CE", "val pitch CE"),
+         T("val pitch CE（固定 mask 10%/50% 均值）", "val pitch CE (fixed mask)"), 2),
+        ("token", T("val token CE", "val token CE"),
+         T("val token CE（固定 mask 10%/50% 均值）", "val token CE (fixed mask)"), 3),
+    ]
+    palette = [C["blue"], C["teal"], C["orange"], C["red"], C["purple"], C["navy"]]
+
+    fig, axes = plt.subplots(1, 2, figsize=(13.0, 5.0))
+    drawn_any = False
+    for mi, (mkey, mshort, mlabel, yidx) in enumerate(metric_specs):
+        ax = axes[mi]
+        drawn = 0
+        all_x = []
+        for k, c in enumerate(ordered):
+            colr = palette[k % len(palette)]
+            xs, ys = [], []
+            for p in c["pts"]:
+                x = _curve_flops_at(c["meta"], p[1])
+                if x is None or p[yidx] is None:
+                    continue
+                xs.append(x)
+                ys.append(p[yidx])
+            if not xs:
+                continue
+            all_x.extend(xs)
+            lab = _curve_scale_label("width", c["meta"]) + f" · {xs[-1]:.2f} PFLOPs"
+            ax.plot(xs, ys, "-", lw=1.6, color=colr, alpha=0.9, label=lab)
+            ax.annotate(f"{ys[-1]:.3f}", (xs[-1], ys[-1]), xytext=(4, 0),
+                        textcoords="offset points", va="center", ha="left",
+                        fontsize=8, color=colr)
+            drawn += 1
+            if mkey == "pitch":  # ★ = selection_pitch.json 选中的 epoch
+                for p in c["pts"]:
+                    x = _curve_flops_at(c["meta"], p[1])
+                    if p[4] == 1 and p[yidx] is not None and x is not None:
+                        ax.scatter([x], [p[yidx]], marker="*", s=140, color=colr,
+                                   edgecolor="black", linewidth=0.5, zorder=5)
+                        break
+        if drawn == 0:
+            ax.set_axis_off()
+            ax.set_title(f"({'ab'[mi]}) {mshort}\n{T('（缺少 flops_est / n_params，无法计算 6ND 算力）', '(no FLOPs data)')}",
+                         fontsize=9.5)
+            continue
+        drawn_any = True
+        xmin, xmax = min(all_x), max(all_x)
+        if xmax > 0 and xmin > 0 and xmax / xmin >= 2:
+            ax.set_xscale("log")
+            ax.set_xlim(xmin / 1.35, xmax * 1.35)
+            ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: xspec["fmt"](v)))
+            ax.xaxis.set_minor_formatter(NullFormatter())
+        else:
+            ax.set_xlim(xmin * 0.85, xmax * 1.15)
+        ax.set_xlabel(xspec["label"])
+        ax.set_ylabel(mlabel)
+        ax.grid(alpha=0.3, which="major")
+        ax.legend(fontsize=8, loc="best", framealpha=0.9)
+        ax.set_title(f"({'ab'[mi]}) {T('宽度簇（数据 100%，仅 width 变化）', 'width cluster')} · {mshort}",
+                     fontsize=10)
+    if not drawn_any:
+        plt.close(fig)
+        raise Skip("width 簇缺少 flops_est / n_params（或 n_params 与 tokens_seen），无法计算 6ND 算力")
+
+    fig.suptitle(T("图9b  宽度簇算力视角：固定 mask 验证 loss 随估算训练算力 6ND"
+                   "（四个模型数据与 token 预算相同，仅 width 不同）",
+                   "Fig 9b  Width cluster vs estimated training FLOPs (6ND)"), fontsize=12.5)
+    fig.text(0.5, 0.008,
+             T("注：FLOPs ≈ 6 × 参数量 N × 累计 token 数（前向+反向的常用 6ND 估算，未计注意力项）；"
+               "四个宽度 run 同为全量 484 窗 × 1024 格 × 400 epoch = 198.2M tokens，"
+               "故终点算力之比 = 参数量之比 0.72M : 1.21M : 2.59M : 4.49M ≈ 1 : 1.7 : 3.6 : 6.3；"
+               "纵轴口径同图9（固定 mask 10%/50% 均值），★ = selection_pitch 选中 epoch，末端数字 = 最终 loss。",
+               "Note: FLOPs ≈ 6 * N * tokens seen; same data/token budget across widths, so final FLOPs "
+               "scale with N (0.72M : 1.21M : 2.59M : 4.49M). Fixed-mask val CE, 10%/50% averaged; "
+               "star = selected epoch."),
+             ha="center", va="bottom", fontsize=8, color="#555", wrap=True)
+    fig.tight_layout(rect=(0, 0.055, 1, 0.94))
+    _save(fig, out, "fig09b_scaling_width_flops.png")
+
+
 # --------------------------------------------------------------------------- 入口
 
 
@@ -936,6 +1192,8 @@ FIGURES = [
     ("fig06", "窗口长度对照 64 -> 1024（window_length_compare.json）", fig06),
     ("fig07", "训练 / 选模曲线（需 research/runs/*/history.json）", fig07),
     ("fig08", "scaling law 曲线（需按 templates/ 填 research/scaling/*.csv）", fig08),
+    ("fig09", "scaling 训练曲线簇：val pitch/token CE 随累计 token（需 research/scaling/train_curves.csv）", fig09),
+    ("fig09b", "宽度簇 x=估算算力 6ND（FLOPs）对比：固定 mask val pitch/token CE（需 train_curves.csv）", fig09b),
 ]
 
 
@@ -949,14 +1207,14 @@ def main(argv=None):
     ap.add_argument("--repo", type=Path, default=None,
                     help="Music-Math 仓库根目录（默认自动向上查找；或设环境变量 MUSIC_MATH_ROOT）")
     ap.add_argument("--out", type=Path, default=None,
-                    help="输出目录（默认 <repo>/report_figures_out/）")
+                    help="输出目录（默认 <repo>/archive/legacy_report_figures_out/）")
     ap.add_argument("--only", type=str, default=None,
                     help="只画指定图，逗号分隔，如 fig03,fig04（默认全部）")
     ap.add_argument("--runs", type=str, default=None,
                     help="fig07 手动指定 run 目录名（逗号分隔，名字含 gen 的当生成模型），"
                          "如 long_prog_1024_full,long_rec_1024,long_gen_1024")
     ap.add_argument("--scaling-dir", type=Path, default=None,
-                    help="fig08 的 CSV 目录（默认 <repo>/research/scaling）")
+                    help="fig08 / fig09 的 CSV 目录（默认 <repo>/research/scaling）")
     ap.add_argument("--list", action="store_true", help="列出图清单后退出")
     a = ap.parse_args(argv)
 
@@ -967,7 +1225,7 @@ def main(argv=None):
         return 0
 
     repo = _find_repo(a.repo)
-    out = a.out if a.out else repo / "report_figures_out"
+    out = a.out if a.out else repo / "archive" / "legacy_report_figures_out"
     wanted = None
     if a.only:
         wanted = {s.strip().lower() for s in a.only.split(",") if s.strip()}
@@ -985,7 +1243,7 @@ def main(argv=None):
             kw = {}
             if fid == "fig07":
                 kw["runs"] = runs
-            if fid == "fig08":
+            if fid in ("fig08", "fig09", "fig09b"):
                 kw["scaling_dir"] = a.scaling_dir
             fn(repo, out, **kw)
             done.append(fid)

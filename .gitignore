@@ -44,4 +44,4 @@ demos/short_64/reconstruction/
 !docs/report/data/generated_tokens.npz
 
 # BiMMuDa rawdata
-diffusion_tutorial/data/raw/
+demos/diffusion_tutorial/data/raw/

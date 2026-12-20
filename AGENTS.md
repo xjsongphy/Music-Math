@@ -142,7 +142,7 @@ $PY src/cli.py generate --data data/bimmuda_4_4 --model runs/<id> --out artifact
 - `docs/report/`（报告 `main.typ`/`main.pdf`、按章 `sections/`、配图 `figures/`、脚本 `scripts/` 与统一试听材料 `assets/`）
 - `docs/studies/`（`melody-structure/` 与 `noise-perturbation/` 协作研究材料）
 - `demos/`（`long_1024/`、`short_64/`、`diffusion_tutorial/`）
-- `archive/`（旧课程项目、`legacy_artifacts/`、旧 `legacy_report_figure_kit/` 与 `legacy_report_figures_out/`）
+- `archive/`（旧课程项目、`legacy_artifacts/`、旧 `legacy_report_figure_kit/`、`legacy_report_figures_out/` 与旧 LaTeX 草稿 `legacy_report_tex_draft/`）
 
 ## 11. 已确认的失败/边界
 - Hooktheory 快照下载不完整（20MB 预期，gzip 损坏）；仅 BiMMuDa，不依赖 Hooktheory。

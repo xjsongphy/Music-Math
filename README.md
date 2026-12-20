@@ -35,8 +35,8 @@ Music&Math/
 │  ├─ report/                   报告成品及其全部源文件
 │  │  ├─ main.pdf / main.typ    编译成品与 Typst 主文件
 │  │  ├─ macros.typ, sections/  一章一个子文件；共享宏
-│  │  ├─ figures/               14 张论文风格配图
-│  │  ├─ scripts/               配图与 scaling 数值读取脚本
+│  │  ├─ figures/               17 张论文风格配图（fig00–fig16）
+│  │  ├─ scripts/               配图生成脚本 plot_report_figures.py
 │  │  ├─ refs/, data/           参考文献 / 图表源数据
 │  │  └─ assets/                报告试听音频 FLAC、MIDI 与谱例（统一集中）
 │  └─ studies/                  协作研究材料（原样保留）
@@ -105,11 +105,12 @@ uv sync                      # 依赖见 pyproject.toml / uv.lock（torch cu126�
 | --- | --- |
 | `research/scripts/fetch_data_linux.sh` | 拉取 BiMMuDa 固定 commit（`d9b2222f…`）、`cli.py prepare` 生成短窗清单、`long_data.py` 生成 64–1024 长窗数据集，并校验冻结窗口数 |
 | `research/scripts/run_all_linux.sh` | Linux 全流程分阶段入口：`all / data / train / eval / scaling / export / figures`，已存在产物自动跳过（断点续跑） |
-| `research/scripts/scaling_linux.sh` | 图8 的 scaling 实验（数据效率 + 模型宽度）流程：子集构造 → 多卡并行训练/评估 → 汇总 CSV → 画 fig08 |
+| `research/scripts/scaling_linux.sh` | 图8/图9/图9b 的 scaling 实验（数据效率 + 模型宽度）流程：子集构造 → 多卡并行训练/评估 → 汇总 CSV 与训练曲线 → 画 fig08、fig09、fig09b |
 | `research/src/scaling_data.py` | 按「整首歌」抽训练子集（固定 seed、子集嵌套；val/test/onerepublic 不变），写 `data/scaling/bimmuda_long_1024_fracXXXX/` |
 | `research/src/scaling_eval.py` | 单 run 统一口径评估，写 `runs/<id>/scaling_eval.json`（固定掩码 val token CE、val/test 10%/50% 音高准确率、参数量） |
 | `research/src/scaling_collect.py` | 扫描 `runs/scale_data_*` / `runs/scale_width_*`，生成与 `archive/legacy_report_figure_kit/templates/` 表头一致的 `research/scaling/data_efficiency.csv`、`model_width.csv` |
-| `archive/legacy_report_figure_kit/` | 报告配图脚本包（numpy + matplotlib，只读仓库产物，输出 10 张 PNG：fig01、fig02a/b、fig03–fig08） |
+| `research/src/scaling_curves.py` | 从每个 `scale_*` run 的 `history.json` 生成训练曲线簇 `research/scaling/train_curves.csv` 与 `train_curves_summary.csv`（逐 epoch 固定 mask 的 val pitch/token CE，横轴含 `tokens_seen` / `steps` / `flops_est`），供 fig09 / fig09b |
+| `archive/legacy_report_figure_kit/` | 旧版报告配图脚本包（原 `report-figure-kit/`，numpy + matplotlib，只读仓库产物，输出 fig01、fig02a/b、fig03–fig09b 共 12 张 PNG 到 `archive/legacy_report_figures_out/`）；当前期中报告正式配图由 `docs/report/scripts/plot_report_figures.py` 生成到 `docs/report/figures/`（fig00–fig16，见 `docs/report/README.md`） |
 
 `research/data/`、`research/runs/`、`research/artifacts/` 仍按 `.gitignore` 不入库；`archive/legacy_report_figures_out/` 为配图输出目录。
 
@@ -148,7 +149,7 @@ bash scripts/run_all_linux.sh all         # 全流程（已有产物自动跳过
 bash scripts/run_all_linux.sh data        # 只做数据
 bash scripts/run_all_linux.sh train       # 只训练缺失的 run
 bash scripts/run_all_linux.sh eval        # 只做评估 / 生成 / 汇总导出
-bash scripts/run_all_linux.sh scaling     # 只做 scaling 实验（图8）
+bash scripts/run_all_linux.sh scaling     # 只做 scaling 实验（图8/图9/图9b）
 bash scripts/run_all_linux.sh export      # 只重拼 demos/long_1024（旧目录自动备份为 demos/long_1024.bak.<时间>）
 bash scripts/run_all_linux.sh figures     # 只跑 archive/legacy_report_figure_kit（可追加 --only fig03 等参数）
 ```
@@ -167,14 +168,30 @@ nohup bash scripts/run_all_linux.sh all > run_all.log 2>&1 < /dev/null &
 tail -f run_all.log
 ```
 
-### scaling 实验（图8，多卡并行版）
+### scaling 实验（图8 / 图9 / 图9b，多卡并行版）
 
-`scaling_linux.sh` 不修改任何训练/评估核心代码，分四步：
+`scaling_linux.sh` 不修改任何训练/评估核心代码，共四步（第 3 步汇总并做收敛自检，第 4 步出图）：
 
 1. `scaling_data.py`：从 `data/bimmuda_long_1024` 按整首歌抽训练子集（固定 seed 2026 洗牌，子集嵌套；val/test/onerepublic 原样保留）→ `data/scaling/bimmuda_long_1024_frac0125/0250/0500/1000/`。
 2. `cli.py train`：数据效率点 `scale_data_{0125,0250,0500,1000}`（width 固定 192）+ 模型宽度点 `scale_width_{96,128,192,256}`（全量数据），统一重建配方 `--batch 32 --lr 2e-4 --pitch-weight 4 --transpose --arch hybrid --reweight m02 --max-len 1024 --seed 2026`。
 3. `scaling_eval.py`：每个 run 写 `scaling_eval.json`——`val_token_ce`（前 128 个 val 窗口固定掩码，10%/50% 遮盖 token CE 均值，与训练日志 `_fixed_losses` 同口径）、`val_pitch_10/50`、`test_pitch_10`（one-shot、3 次重复、micro 汇总）、`width/layers/width_ffn/n_params`。
-4. `scaling_collect.py`：汇总为 `research/scaling/data_efficiency.csv` 与 `model_width.csv`，随后自动执行 `plot_report_figures.py --only fig08`（fig08 读取其中 `data_fraction`、`n_params`、`val_token_ce`、`val_pitch_10` 四列）。
+4. `scaling_collect.py` + `scaling_curves.py`：`scaling_collect.py` 汇总为 `research/scaling/data_efficiency.csv` 与 `model_width.csv`（fig08 读取其中 `data_fraction`、`n_params`、`val_token_ce`、`val_pitch_10` 四列）；`scaling_curves.py` 从每个 run 的 `history.json` 生成**训练曲线簇** `research/scaling/train_curves.csv` 与 `train_curves_summary.csv`。随后由 `archive/legacy_report_figure_kit/plot_report_figures.py --only fig08,fig09,fig09b` 画出 `fig08_scaling.png`、`fig09_scaling_training_curves.png` 与 `fig09b_scaling_width_flops.png`（输出到 `archive/legacy_report_figures_out/`；缺数据的图单张 `[跳过]`）。
+
+**图9 / 图9b 训练曲线簇的口径**（每条曲线 = 一个规模配置的一次完整训练，簇内不同曲线只差一个规模变量）：
+
+- **横轴**训练进行到的位置：`tokens_seen = epoch × train_windows × window_len`（累计看到的 token 数），同时给出 `steps = epoch × ceil(train_windows / batch)`（更新步数）与 `flops_est = 6 × n_params × tokens_seen`（算力估计，标准 6ND）；图9 画 `tokens_seen`（百万，对数轴）；**图9b 只取宽度簇、改画每个 epoch 的 6ND 算力（PFLOPs，对数轴）**。
+- **纵轴**固定验证口径的 loss：`history.json` 里逐 epoch 记录的 `val_low/val_mid`（固定 mask 的 val **token CE**，10%/50% 遮盖）与 `val_pitch_low/_mid/_high`（固定 mask 的 val **pitch CE**，10%/50%/90% 遮盖），均为前 128 个 val 窗口、`corrupt(seed=4242+t)` 的同一组固定掩码；图9/9b 用 10%/50% 均值（与 `selection_pitch.json` 的选模分数 `score_pitch` 完全一致，★ 标出选模 epoch）。
+- **两簇**：模型规模簇 `scale_width_{96,128,192,256}`（数据 100%、400 epoch 相同，仅 width / 参数量 N 不同；因数据与 token 预算同为 198.2M，图9 上行四条线横轴范围相同，图9b 按 6ND 算力横向拉开为约 0.85 / 1.44 / 3.08 / 5.34 PFLOPs，比值 = 参数量之比 0.72M : 1.21M : 2.59M : 4.49M）；数据规模簇 `scale_data_{0125,0250,0500,1000}`（width 192、同一配方，仅训练数据比例 D 不同；默认 `EQUAL_TOKENS=1` 使 epochs 按 1/比例 放大，终点累计 token 接近相同，整首歌子集窗口数取整带来约 9% 的小差异）。
+- **严谨性**：`scaling_curves.py` 会校验簇内 `config.json` 除规模变量（width 簇忽略 width；data 簇忽略 data/epochs）外完全一致并打印 `[校验]`；`history.json` 不足 `epochs` 的 run 视为训练未完成而跳过（曲线必须是完整训练）。`train_curves_summary.csv` 给出每个 run 的终点 / 最好 loss / 选模 epoch。
+
+已有 `runs/scale_*` 训练结果时不需要重训：直接跑
+
+```sh
+cd ~/music/Music-Math/research
+.venv/bin/python src/scaling_collect.py --runs runs --out scaling
+.venv/bin/python src/scaling_curves.py --runs runs --out scaling
+.venv/bin/python ../archive/legacy_report_figure_kit/plot_report_figures.py --repo .. --only fig08,fig09,fig09b
+```
 
 训练预算（已从初版 150 epoch 加大到收敛预算）：
 
@@ -196,8 +213,10 @@ nohup bash scripts/scaling_linux.sh > scaling.log 2>&1 < /dev/null &
 `archive/legacy_report_figure_kit/plot_report_figures.py` 只依赖 `numpy + matplotlib`，只读仓库产物、不加载模型不占 GPU；可单独运行：
 
 ```sh
-research/.venv/bin/python archive/legacy_report_figure_kit/plot_report_figures.py --repo .            # 全部图
-research/.venv/bin/python archive/legacy_report_figure_kit/plot_report_figures.py --only fig03,fig08  # 指定图
+research/.venv/bin/python archive/legacy_report_figure_kit/plot_report_figures.py --repo .                    # 全部图（输出到 archive/legacy_report_figures_out/）
+research/.venv/bin/python archive/legacy_report_figure_kit/plot_report_figures.py --only fig03,fig08,fig09,fig09b  # 指定图
 ```
 
-图与数据源对应：fig01 数据编码（`research/data/bimmuda_long_1024/`）；fig02 重建三联图（`demos/long_1024/reconstruction/` 或 `artifacts/long_pack_prog`）；fig03 重建主结果（`runs/long_prog_1024_full/summary.csv`，缺省回退 `demos/long_1024/metrics/summary.csv`）；fig04 结构差异（`demos/long_1024/metrics/compare.json`）；fig05 10 首生成样本分布（`demos/long_1024/metrics/long_per_sample.json`）；fig06 窗口长度对照（`demos/long_1024/metrics/window_length_compare.json`）；fig07 训练/选模曲线（`research/runs/*/history.json`、`selection_*.json`）；fig08 scaling 曲线（`research/scaling/data_efficiency.csv`、`model_width.csv`，未产出时自动跳过）。中文乱码时自动寻找中文字体，找不到则整图改用英文标签。
+> 当前期中报告的正式配图（`docs/report/figures/fig00–fig16`，论文风格英文标注）由 `docs/report/scripts/plot_report_figures.py` 生成，其中 fig14–fig16（scaling）直接读取 `research/scaling/` 下的 CSV，方法见 `docs/report/README.md`；`archive/legacy_report_figure_kit/` 保留为早期长序列 / 训练曲线 / scaling 诊断图（中文标注，fig01–fig09b）。
+
+图与数据源对应：fig01 数据编码（`research/data/bimmuda_long_1024/`）；fig02 重建三联图（`demos/long_1024/reconstruction/` 或 `artifacts/long_pack_prog`）；fig03 重建主结果（`runs/long_prog_1024_full/summary.csv`，缺省回退 `demos/long_1024/metrics/summary.csv`）；fig04 结构差异（`demos/long_1024/metrics/compare.json`）；fig05 10 首生成样本分布（`demos/long_1024/metrics/long_per_sample.json`）；fig06 窗口长度对照（`demos/long_1024/metrics/window_length_compare.json`）；fig07 训练/选模曲线（`research/runs/*/history.json`、`selection_*.json`）；fig08 scaling 曲线（`research/scaling/data_efficiency.csv`、`model_width.csv`，未产出时自动跳过）；fig09 scaling 训练曲线簇（`research/scaling/train_curves.csv`，只取完整 run，纵轴固定 mask 的 val pitch CE / val token CE，横轴累计 token）；fig09b 宽度簇 x=估算算力 6ND（PFLOPs，由同表 `n_params`、`tokens_seen` 计算，缺 `n_params` 时按 `flops_est` 比例外推）。中文乱码时自动寻找中文字体，找不到则整图改用英文标签。
