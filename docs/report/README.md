@@ -16,9 +16,9 @@
 在仓库根目录运行：
 
 ```sh
-python docs/midterm_report/scripts/digitize_scaling.py
-python docs/midterm_report/scripts/plot_report_figures.py
-cd docs/midterm_report
+python docs/report/scripts/digitize_scaling.py
+python docs/report/scripts/plot_report_figures.py
+cd docs/report
 typst compile main.typ "../音乐与数学_期中研究题_2026秋_报告.pdf"
 ```
 

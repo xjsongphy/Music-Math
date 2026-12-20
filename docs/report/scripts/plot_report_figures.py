@@ -1,12 +1,12 @@
 """Generate all figures for the Music & Math midterm report.
 
 Run from repository root:
-    python docs/midterm_report/scripts/plot_report_figures.py
+    python docs/report/scripts/plot_report_figures.py
 
 Data sources are the repository's frozen artifacts (research/runs, LONG_DEMO,
 Melody-Structure-E061-E068-Upload, Melody-Noise-E069-E070-Upload and
 report_figures_out/fig08_scaling.png digitized by digitize_scaling.py).
-Outputs go to docs/midterm_report/figures/.
+Outputs go to docs/report/figures/.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ import numpy as np
 from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Circle
 
 ROOT = Path(__file__).resolve().parents[3]
-OUTDIR = ROOT / "docs" / "midterm_report" / "figures"
+OUTDIR = ROOT / "docs" / "report" / "figures"
 OUTDIR.mkdir(parents=True, exist_ok=True)
 
 # ----------------------------------------------------------------------------
@@ -1030,7 +1030,7 @@ def fig13():
 # fig14: scaling curves (digitized from server figure)
 # ----------------------------------------------------------------------------
 def fig14():
-    d = load_json(ROOT / "docs/midterm_report/data/scaling_digitized.json")
+    d = load_json(ROOT / "docs/report/data/scaling_digitized.json")
     frac = d["data_fraction"]
     params = d["model_params_m"]
     labels = d["model_params_label"]
