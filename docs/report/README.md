@@ -11,6 +11,7 @@
 - `figures/`：全部 14 张配图（由脚本生成，论文风格英文标注）
 - `scripts/plot_report_figures.py`：配图生成脚本（读取仓库已有数据/产物）
 - `scripts/digitize_scaling.py`：从 `report_figures_out/fig08_scaling.png` 读取 scaling 点并保存到 `data/scaling_digitized.json`
+- `main.pdf`：编译生成的报告（与 `main.typ` 同名同目录）
 - `data/scaling_digitized.json`：scaling 数值（服务器原始 CSV 不在本地快照中）
 
 ## 重新生成
