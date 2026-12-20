@@ -1,0 +1,403 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>微扰如何改变扩散模型生成的旋律</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f3;color:#193541;font:16px/1.78 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1040px;margin:auto;padding:28px 24px 52px}nav,.row{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap}
+nav{margin-bottom:22px}nav a{font-size:14px}a{color:#08665b;text-underline-offset:4px}a:hover{color:#a64a10}
+h1,h2,h3{line-height:1.32}h1{font-size:clamp(28px,4vw,40px);margin:14px 0}h2{font-size:23px;margin-top:32px}h3{font-size:19px;margin-top:24px}
+p{margin:12px 0}small{font-weight:650;letter-spacing:.05em;color:#126659}
+article,.box,section{padding:22px 26px;border:1px solid #d4e0db;background:white;border-radius:15px;margin:16px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid section{margin:0}.grid h2,section h2{margin-top:0}
+.cta{padding:8px 16px;border-radius:7px;background:#116459;color:white;display:inline-block;text-decoration:none}
+.cta:hover{background:#0b4742;color:white}img,audio{max-width:100%;display:block;margin:12px auto}audio{width:100%;height:42px}
+th,td{text-align:left;border-bottom:1px solid #dce7e1;padding:8px 12px}th{white-space:nowrap;background:#e7f2ee}table{border-collapse:collapse;width:100%;font-size:15px}
+.scroll{overflow:auto}blockquote{border-left:4px solid #378076;margin:16px 0;padding:5px 18px;background:#eff7f4}
+p,li{overflow-wrap:anywhere}select,button{font:inherit;border-radius:6px;color:inherit;border:1px solid #9dbab6;background:white;padding:5px 10px}button{cursor:pointer}
+@media(max-width:700px){main{padding:12px}.grid{grid-template-columns:1fr}article,.box,section{padding:14px}}
+</style><main><nav><a href="index.html">旋律微扰实验</a><a href="LISTENING.html">听感指南</a><a href="scores/index.html#blind">无谱初听</a><a href="scores/index.html#score">跟谱与评分</a><a href="REPORT.html">综合报告</a></nav><article><h1>微扰如何改变扩散模型生成的旋律</h1>
+<p>音乐与数学微扰实验精简版　｜　E069 与 E070　｜　2026 年 12 月 20 日</p>
+<p><a href="scores/index.html#score">跟谱试听与评分</a>　 <a href="scores/index.html#blind">从无谱初听开始</a>　 <a href="listening/ratings.csv">空白评分表</a>　 <a href="scores/events.csv">谱例逐音数据</a></p>
+<blockquote>
+<p><strong>给参加听辨的同学</strong>　如需独立评分，先打开无谱听辨页，填完评分表再往下读。跟谱页可点击任一行的小节开始播放，切换参照与待评时保留片内进度，也可以循环当前小节。本版只选 5 道听辨题，以下两次实验的总体统计仍使用原有全部 32 首。</p>
+</blockquote>
+<h2>一、研究问题与主要发现</h2>
+<p>同一台生成器从相同的全遮盖状态出发，如果只替换一小部分随机数，最终旋律在什么地方会变？把同样规模的干预放到生成的不同阶段，影响范围又有什么不同？</p>
+<ul>
+<li><strong>改动的数量与影响的范围不成比例。</strong> 联合重抽 1 格的两种随机数，32 首中有 9 首完全不变。其余 23 首各有 2–127 格不同，中位数为 37 格。A3 的干预发生在全曲 111.5 秒，变化却出现在开头第 2 秒。</li>
+<li><strong>生成阶段影响变化范围。</strong> 只重抽 10 格的符号随机数，最早阶段与最晚阶段平均分别有 46.66 和 3.25 个小节受到影响。32 首中，每一首的晚期版本都比早期版本更接近参照，判断依据是起音与音高同时匹配的 F1。</li>
+<li><strong>不同的音乐变化需要不同的证据。</strong> A 组展示起音不变时音程方向如何改变，B 组展示相同音高和总时长下起音次数的变化，D 组展示局部最高音的位置与整段疏密。这些是谱面和符号数据上的观察，主观听辨结果留在末节填写。</li>
+</ul>
+<h2>二、共同设置与比较方法</h2>
+<p>两次实验复用本机个人生成模型 E066 的验证集最优生成权重 <code>gen_1024/best_token.pt</code>。模型使用 BiMMuDa 单声部旋律训练，主干为 4 层、宽度 192 的 Hybrid 网络。沿用 E068 的随机揭盖方式，温度 1，每格保留概率最高的 20 个候选。没有引入新歌曲或重新训练。<strong>参照是同一种子下未受干预的自主生成旋律</strong>，没有输入原曲。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>共同设置</th>
+<th>取值与作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>生成单位</td>
+<td>每首 1024 格，每拍 4 格，4/4 拍，每小节 16 格，共 64 小节</td>
+</tr>
+<tr>
+<td>时间换算</td>
+<td>120 BPM，每格 0.125 秒，每小节 2 秒。每首生成旋律长 128 秒。每道听辨题截取两版各 16 秒，中间留 1 秒</td>
+</tr>
+<tr>
+<td>比较单位</td>
+<td>固定 32 个种子 2026000–2026031。每个干预条件与同一种子的参照配对，不筛除或补抽</td>
+</tr>
+<tr>
+<td>全曲与谱例</td>
+<td>总体统计覆盖 32 首的完整 64 小节。每个谱例取其中一首的 8 小节，即 128 格、16 秒</td>
+</tr>
+<tr>
+<td>符号处理</td>
+<td>音高符号表示新起音，HOLD 表示延音，REST 表示休止。没有前置音的孤立延音按休止播放。传播统计使用修复前的符号</td>
+</tr>
+</tbody></table></div>
+<h3>反向扩散里的两种随机性</h3>
+<p>扩散终点的 1024 格都为 MASK，因此可以固定起点，单独改变反向采样中的随机选择。模型从第 128 步倒数到第 1 步。在第 <em>t</em> 步，每个尚未确定的格子以 1/<em>t</em> 的概率揭开。这等价于事先给每格均匀抽一个揭盖步。<strong>步数越大，越早参与生成。</strong> 已揭开的符号保留到最后，同一步的新符号同时产生。</p>
+<p>每次揭开时，网络根据当前已知的前后文和扩散步给出候选符号概率。实验为每个候选保存一个独立的单位指数随机数 E，取概率 p 与 E 的比值最大的候选。这样可以分别替换某格的揭盖步和抽取符号所用的随机数。只改揭盖时间时，该格沿用原先的 E。即使其他位置的 E 不变，已知上下文的变化仍可能改变它们的 p，进而改变最终符号。</p>
+<h3>如何读统计量</h3>
+<p>设两版分别有 <em>N₀</em> 和 <em>N₁</em> 个起音，同一格都有起音的次数为 <em>M</em>，其中音高也相同的次数为 <em>K</em>。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>指标</th>
+<th>计算与含义</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>起音 F1</td>
+<td>2M / (N₀ + N₁)。仅比较起音时间，不能完整表示节奏或时值</td>
+</tr>
+<tr>
+<td>严格 F1</td>
+<td>2K / (N₀ + N₁)。起音必须同格、音高完全相同，无时间容差。两种 F1 均不直接比较时值</td>
+</tr>
+<tr>
+<td>变化小节</td>
+<td>一个小节内至少有一个修复后符号不同，就计一次。它衡量分布范围，不能区分小节里只换一音还是整段重写</td>
+</tr>
+<tr>
+<td>未选格变化</td>
+<td>没有直接重抽随机数、原始符号却不同的位置数。隔离了把孤立延音转为休止带来的后处理变化</td>
+</tr>
+<tr>
+<td>休止秒数</td>
+<td>片段内修复后的 REST 格数乘 0.125。按符号计算，不以波形音量阈值划分静音</td>
+</tr>
+</tbody></table></div>
+<p>先逐首计算 F1，再取 32 首的算术平均。95% 区间按种子有放回重采样 10,000 次，取 2.5% 和 97.5% 分位数。阶段差值在同一首上先作差，再重采样。重复使用同一条参照的不同版本不能当成独立歌曲。</p>
+<h2>三、实验一 E069　改变扰动规模和随机数类型</h2>
+<h3>设计</h3>
+<p>为每首旋律随机排列全部 1024 个位置，依次取排列的前 1、10、51、102 格，约占全曲的 0.1%、1%、5%、10%。不同规模的选中位置逐级包含，三种干预共用同一排列和替换随机数。分别只重抽符号、只重抽揭盖步、同时重抽两者。另设零扰动和全部独立重抽，共 14 个条件、448 条序列。32 首零扰动均逐格复现 E068。</p>
+<h3>结果</h3>
+<p>下表的“联合”表示两种随机数都重抽。“不变”按修复后整首符号完全一致判断。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th align="right">重抽格数</th>
+<th align="right">只改符号的严格 F1</th>
+<th align="right">只改时间的严格 F1</th>
+<th align="right">联合严格 F1（95% 区间）</th>
+<th align="right">联合起音 F1</th>
+<th align="right">联合不变</th>
+<th align="right">联合平均未选格变化</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">0</td>
+<td align="right">1.000</td>
+<td align="right">1.000</td>
+<td align="right">1.000</td>
+<td align="right">1.000</td>
+<td align="right">32/32</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td align="right">1</td>
+<td align="right">0.957</td>
+<td align="right">0.905</td>
+<td align="right">0.895（0.853–0.935）</td>
+<td align="right">0.940</td>
+<td align="right">9/32</td>
+<td align="right">39.2</td>
+</tr>
+<tr>
+<td align="right">10</td>
+<td align="right">0.781</td>
+<td align="right">0.707</td>
+<td align="right">0.702（0.650–0.749）</td>
+<td align="right">0.826</td>
+<td align="right">0/32</td>
+<td align="right">135.1</td>
+</tr>
+<tr>
+<td align="right">51</td>
+<td align="right">0.506</td>
+<td align="right">0.438</td>
+<td align="right">0.466（0.426–0.505）</td>
+<td align="right">0.661</td>
+<td align="right">0/32</td>
+<td align="right">246.6</td>
+</tr>
+<tr>
+<td align="right">102</td>
+<td align="right">0.379</td>
+<td align="right">0.338</td>
+<td align="right">0.357（0.310–0.401）</td>
+<td align="right">0.599</td>
+<td align="right">0/32</td>
+<td align="right">293.5</td>
+</tr>
+<tr>
+<td align="right">1024</td>
+<td align="right">—</td>
+<td align="right">—</td>
+<td align="right">0.014（0.010–0.019）</td>
+<td align="right">0.295</td>
+<td align="right">0/32</td>
+<td align="right">无未选格</td>
+</tr>
+</tbody></table></div>
+<p><img src="E069/sensitivity.png" alt="实验一的严格 F1 与起音 F1，误差线为 95% 自助法区间"></p>
+<p><strong>音乐上的解释。</strong> 联合重抽 102 格时，平均起音数为 207.66，接近参照的 208.56。但平均有 165.16 个位置仅一版起音，另有 50.78 个位置虽然两版一起起音，音高却不同。两首旋律的疏密总量可以接近，音符在小节里的分布和音程关系却相差很大。还要注意，严格 F1 的命中条件包含起音匹配，因此它天然不高于起音 F1。仅凭两列分数的高低，无法断言模型先学节奏再学音高。</p>
+<p><strong>模型上的解释。</strong> 四档中只改揭盖时间的平均严格 F1 均低于只改符号。前者改变一个格何时进入上下文，即使它最终填入相同符号，其他位置中途看到的条件也可能不同。后者可能抽回同一符号，单格只改符号时有 22 首完全不变，只改时间时有 10 首。联合干预的影响也不会简单相加，例如 51 格时，联合严格 F1 为 0.466，高于只改时间的 0.438。</p>
+<p><a href="E069/summary.csv">实验一汇总</a>　<a href="E069/per_seed.csv">逐首明细</a>　<a href="E069/run.json">模型与运行记录</a></p>
+<h2>四、实验二 E070　固定重抽规模，改变干预阶段</h2>
+<h3>设计</h3>
+<p>把 128 个生成步骤分成四个连续阶段。沿用实验一的模型、种子、位置排列及符号替换随机数，在每个阶段内取排列最靠前的 10 个合格位置。保持所有揭盖时间固定，以免重抽后位置跨到其他阶段。每个阶段都从同一参照独立比较，干预不累积。每首含参照、四个主条件、四个自然单格条件和四个强制单格条件，共 13 个条件、416 条序列。</p>
+<p><strong>Q1–Q4 是模型填音的先后，与音乐播放的前后无关。</strong> 同一阶段可以填入全曲各处的位置。不同阶段选中的音乐位置也会不同，所以该设计比较阶段平均效应，不能回答同一个指定音移到另一阶段会怎样。</p>
+<h3>主比较　每阶段重抽 10 格的符号随机数</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>生成阶段</th>
+<th>扩散步</th>
+<th align="right">严格 F1（95% 区间）</th>
+<th align="right">起音 F1</th>
+<th align="right">平均变化小节 / 64</th>
+<th align="right">平均未选格变化</th>
+<th align="right">整首不变</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Q1 最早</td>
+<td>128–97</td>
+<td align="right">0.610（0.559–0.661）</td>
+<td align="right">0.767</td>
+<td align="right">46.66</td>
+<td align="right">183.47</td>
+<td align="right">0/32</td>
+</tr>
+<tr>
+<td>Q2</td>
+<td>96–65</td>
+<td align="right">0.860（0.839–0.882）</td>
+<td align="right">0.932</td>
+<td align="right">25.94</td>
+<td align="right">50.56</td>
+<td align="right">1/32</td>
+</tr>
+<tr>
+<td>Q3</td>
+<td>64–33</td>
+<td align="right">0.965（0.957–0.972）</td>
+<td align="right">0.984</td>
+<td align="right">8.50</td>
+<td align="right">10.25</td>
+<td align="right">1/32</td>
+</tr>
+<tr>
+<td>Q4 最晚</td>
+<td>32–1</td>
+<td align="right">0.988（0.984–0.992）</td>
+<td align="right">0.995</td>
+<td align="right">3.25</td>
+<td align="right">2.13</td>
+<td align="right">7/32</td>
+</tr>
+</tbody></table></div>
+<p><img src="E070/stage.png" alt="实验二的阶段差异，细线表示各首，粗线表示均值"></p>
+<p><strong>配对结果。</strong> Q4 相对 Q1 的严格 F1 平均高 0.378（95% 区间 0.329–0.428），起音 F1 平均高 0.228（0.194–0.263）。32 首的两项差值均为正。Q4 平均少波及 181.34 个未选格，少改变 43.41 个小节。这里比较的是两端，并不要求每首在相邻阶段间都单调变化。</p>
+<h3>机制检验　重抽没有生效，还是生效后没有传远？</h3>
+<p>每个阶段再取那 10 格中的第一格。自然重抽允许抽回原符号。强制改变组在同一位置排除原符号，按其余候选的相对概率重新抽取，保证原始符号改变。后一组用于检验变化如何传播，不能当作普通生成的平均表现。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>阶段</th>
+<th align="right">自然重抽后该格改变</th>
+<th align="right">自然严格 F1</th>
+<th align="right">强制严格 F1</th>
+<th align="right">强制后每首平均未选格变化</th>
+<th align="right">后续变化格 / 后续可变格</th>
+<th align="right">合并比例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Q1</td>
+<td align="right">14/32</td>
+<td align="right">0.920</td>
+<td align="right">0.817</td>
+<td align="right">80.97</td>
+<td align="right">2591 / 27818</td>
+<td align="right">9.31%</td>
+</tr>
+<tr>
+<td>Q2</td>
+<td align="right">9/32</td>
+<td align="right">0.983</td>
+<td align="right">0.953</td>
+<td align="right">16.03</td>
+<td align="right">513 / 19983</td>
+<td align="right">2.57%</td>
+</tr>
+<tr>
+<td>Q3</td>
+<td align="right">8/32</td>
+<td align="right">0.997</td>
+<td align="right">0.984</td>
+<td align="right">4.63</td>
+<td align="right">148 / 12661</td>
+<td align="right">1.17%</td>
+</tr>
+<tr>
+<td>Q4</td>
+<td align="right">4/32</td>
+<td align="right">0.999</td>
+<td align="right">0.995</td>
+<td align="right">0.97</td>
+<td align="right">31 / 4204</td>
+<td align="right">0.74%</td>
+</tr>
+</tbody></table></div>
+<p>分母只含严格晚于干预步才揭开的格，先汇总 32 首的格数再相除。Q4 有一首恰在最后一步干预，没有剩余可变格，分子和分母都贡献 0。已揭开的位置不会再改，同一步的位置也不能看到本步刚抽出的新符号。</p>
+<p><strong>解释。</strong> 早期自然重抽更常改变原符号。即使强制让改变发生，并按仍可变化的格数计算比例，Q1 的传播比例仍明显高于 Q4。早期改动有更多轮次通过双向上下文继续影响预测。分母调整只考虑了剩余格数，未消除剩余步数、符号类别或位置构成的差异。这些结果支持早期变化更易扩散，尚不能据此划定“前期专管结构、后期专管细节”的功能分工。</p>
+<p><a href="E070/summary.csv">实验二汇总</a>　<a href="E070/per_seed.csv">逐首干预位置</a>　<a href="E070/paired.csv">配对差值和区间</a>　<a href="E070/run.json">运行记录</a></p>
+<h2>五、五道听辨题与两组代表性谱例</h2>
+<p>从原听辨材料中选取 5 题，保留原题号，便于与先前的记录对照。这些片段分别覆盖旋律走向、同音再奏、无变化对照，以及同一旋律在生成初期与末期的差异。音频每条 33 秒，0–16 秒为参照，17–33 秒为待评。下表只统计各自的 16 秒片段，不能替代前面全曲的 32 首配对均值。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>音频</th>
+<th>干预条件</th>
+<th align="right">参照与待评起音数</th>
+<th align="right">片内严格 F1</th>
+<th align="right">片内起音 F1</th>
+<th align="right">未选格变化</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><a href="listening/A3.flac">A3</a></td>
+<td>E069 联合重抽 1 格</td>
+<td align="right">15 → 15</td>
+<td align="right">0.867</td>
+<td align="right">1.000</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td><a href="listening/B1.flac">B1</a></td>
+<td>E069 联合重抽 10 格</td>
+<td align="right">25 → 20</td>
+<td align="right">0.711</td>
+<td align="right">0.756</td>
+<td align="right">20</td>
+</tr>
+<tr>
+<td><a href="listening/B4.flac">B4</a></td>
+<td>E069 联合重抽 1 格</td>
+<td align="right">25 → 25</td>
+<td align="right">1.000</td>
+<td align="right">1.000</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td><a href="listening/D1.flac">D1</a></td>
+<td>E070 最晚阶段重抽 10 格</td>
+<td align="right">36 → 36</td>
+<td align="right">0.972</td>
+<td align="right">1.000</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td><a href="listening/D4.flac">D4</a></td>
+<td>E070 最早阶段重抽 10 格</td>
+<td align="right">36 → 22</td>
+<td align="right">0.414</td>
+<td align="right">0.690</td>
+<td align="right">48</td>
+</tr>
+</tbody></table></div>
+<p><strong>先听 A3 的两个转折。</strong> <a href="scores/index.html#A3">打开 A3 跟谱</a>。种子 2026000，全曲 0–16 秒。第 2 秒，参照从 F♯4 到 C4，下行 6 个半音；待评从 B3 到 C4，上行 1 个半音。第 8 秒，F♯4 到 D♯4 的下行变成 D♯4 的同音再奏。15 个起音时刻全部相同，改变两个音高就能让局部轮廓改变。唯一重抽位置在全曲第 111.5 秒，其揭盖步从 89 变到 32。第 8 秒的音在第 47 步决定，此时两版可见的上下文不同。这个例子说明生成顺序不同于播放顺序。</p>
+<p>以下两组谱例均按全曲小节号和片内秒数标记。每个系统的首行为参照，其下各行是独立版本。橙色标出起音、音高或片内时值有变化的音。跨小节的连音线只计一次起音。若某音消失，还需看休止或相邻音的延长。</p>
+<h3>谱例一　重复起音与延音</h3>
+<p>种子 2026001，全曲第 33–40 小节（64–80 秒）。<a href="scores/index.html#B1">跟谱 B1</a>　<a href="scores/index.html#B4">跟谱 B4</a></p>
+<p><img src="scores/B.png" alt="B0、B1、B4 的八小节对照谱"></p>
+<p><strong>音乐规律。</strong> 第 35 小节（片内 4–6 秒），B0 的 7 次起音变为 B1 的 4 次。聚焦 4.75–5.75 秒，B0 用四个八分音符反复奏 E4，B1 用一个八分音符接一个附点四分音符。两版都在同一音高停留 1 秒，起音次数却从 4 次减少到 2 次。B1 在 8.5–14 秒连续休止，B0 在 11.5、11.75 秒插入两个短音。B1 的累计休止还比参照少 0.5 秒。仅看累计时长无法看出停顿如何分布。</p>
+<p><strong>扩散原理。</strong> B1 的 10 个重抽位置都在片段之外，片内却有 20 个未选格改变，涉及 7 个小节。变化可以经已知上下文传入片内。B4 在重抽一格后整首未变，本题的两段音频波形完全一致，可用于核对听者对相同片段的判断。对照题的评分应单独报告，避免抬高有变化样本的平均相似度。</p>
+<h3>谱例二　同一旋律在不同阶段受扰</h3>
+<p>种子 2026001，全曲第 17–24 小节（32–48 秒）。<a href="scores/index.html#D1">跟谱 D1</a>　<a href="scores/index.html#D4">跟谱 D4</a></p>
+<p><img src="scores/D.png" alt="D0、D1、D4 的八小节对照谱"></p>
+<p><strong>音乐规律。</strong> 第 19 小节，比较片内 4.75、5.25、5.50、5.75 秒的四个音。参照 D0 为 E4→A4→A♯4→G4，D1 将第二音升到 B4。局部最高音提高 1 个半音，出现时间提前 0.25 秒。整段的 36 个起音和时值都没有改变。D4 则在 5.5–8 秒把原本的六次起音换成休止，整个片段的起音从 36 次减至 22 次。</p>
+<p><strong>扩散原理。</strong> D1 的第 5.25 秒在第 19 步被直接重抽，片内仅这一个音高改变。D4 在最早阶段干预，片内有 3 个被选中位置，其中 1 个实际改变，另有 48 个未选格改变。两个版本的干预规模一样，早期版本却波及更多位置。这与 32 首配对结果一致。不同阶段可选位置不同，不能将这组观察等同于对同一个音做纯时间干预。</p>
+<h2>六、如何解释听辨与统计之间的关系</h2>
+<ul>
+<li><strong>相似度高时仍要检查转折音。</strong> A3 和 D1 的起音 F1 都是 1，前者改变旋律方向，后者移动局部最高音。可分别询问听者是否听见变化、变化发生在哪一拍。</li>
+<li><strong>区分重抽规模和实际变化。</strong> A3 与 B4 同样联合重抽一格，一个在片外干预后改变了开头，另一个完全不变。B1 的例子还显示，即使没有直接重抽片内位置，也可能改变节奏。</li>
+<li><strong>比较阶段时要固定干预类型。</strong> E069 随机分散重抽 10 格符号的全曲严格 F1 均值为 0.781。E070 同样重抽 10 格，集中于 Q1 时为 0.610，集中于 Q4 时为 0.988。较大范围的变奏可尝试早期重抽，保留现有旋律时可先试晚期重抽。以上仅依据符号相似度，尚不能据此判断音乐质量或听者喜好。</li>
+</ul>
+<h2>七、主观听感记录（由听者填写）</h2>
+<p>请先读<a href="LISTENING.html">听感指南</a>。在<a href="scores/index.html#blind">评分页</a>完成无谱与跟谱两轮，或另存<a href="listening/ratings.csv">空白评分表</a>。两轮分别填写，保留“没听出差别”和“不确定”的判断。</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>题号</th>
+<th>无谱初听与片内时间</th>
+<th>跟谱后补充</th>
+<th>相似度与信心</th>
+<th>个人偏好及理由</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A3</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>B1</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>B4</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>D1</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>D4</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<p>听者之间的一致与分歧 ______________________________________</p>
+<p>听感和统计结果的对应关系 __________________________________</p>
+<p><strong>材料范围。</strong> 听辨题取自两个固定种子，按便于展示差异的原则选择。五题不是独立抽样，不能用其结果推断听众总体。片内音符在剪辑边界截断，切点外的时值不计入片内统计。全部五条音频均沿用原先的无损对照文件。</p>
+<p><a href="scores/clips.csv">逐题统计</a>　<a href="scores/events.csv">谱例逐音数据</a>　<a href="E069/summary.csv">实验一统计</a>　<a href="E070/summary.csv">实验二统计</a></p>
+</article></main></html>
