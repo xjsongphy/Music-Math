@@ -48,7 +48,10 @@
   first-line-indent: (amount: 2em, all: true),
   justify: true,
 )
-#show outline: set par(first-line-indent: 0em)
+#show outline: set par(leading: 0.72em, spacing: 0.6em, first-line-indent: 0em)
+#show outline.entry: set text(size: 10.3pt)
+#show outline.entry.where(level: 2): it => block(above: 0pt, below: 10.5pt, it)
+#show outline.entry.where(level: 1): it => block(above: 16pt, below: 10.5pt, sticky: true, it)
 #show bibliography: set par(first-line-indent: 0em)
 #set list(indent: 2em)
 #show list: set par(first-line-indent: 0em)
@@ -113,12 +116,10 @@
 // ===========================================================================
 #page(footer: none)[
   #set par(first-line-indent: 0em)
-  #v(2.4cm)
+  #v(1fr)
   #align(center)[
-    #text(font: heading-font, size: 10.5pt, fill: heading-muted, tracking: 1.2pt)[2026—2027 学年第一学期 · 《音乐与数学》期中研究题（选题 3）]
-    #v(1.3cm)
     #text(font: heading-font, weight: "bold", size: 27pt, fill: heading-blue)[旋律的扰动与重建]
-    #v(0.45cm)
+    #v(0.5cm)
     #text(font: heading-font, size: 14.5pt, fill: heading-teal)[基于吸收态离散扩散模型的流行旋律生成与重建]
     #v(0.9cm)
     #line(length: 34%, stroke: 1pt + heading-blue)
@@ -128,10 +129,9 @@
     #text(size: 10.5pt, fill: heading-muted)[2026 年 12 月 20 日]
   ]
   #v(1fr)
-  #align(center)[
-    #text(size: 9.5pt, fill: heading-muted)[研究对象：BiMMuDa 4/4 单声部流行旋律　|　模型：吸收态离散扩散（Hybrid Conv+Transformer，2.59M，T=128）]
-  ]
 ]
+
+#outline(title: [目录], depth: 2, indent: 1.5em)
 
 #include "sections/00_abstract.typ"
 #include "sections/01_intro.typ"

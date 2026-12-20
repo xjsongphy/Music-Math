@@ -19,7 +19,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Patch, Rectangle
+from matplotlib.patches import FancyBboxPatch, FancyArrowPatch, Patch, Rectangle, Circle
 
 ROOT = Path(__file__).resolve().parents[3]
 OUTDIR = ROOT / "docs" / "report" / "figures"
@@ -233,17 +233,27 @@ def fig01():
     pitches = [p for _, _, p in segs]
     ymin, ymax = min(pitches) - 2, max(pitches) + 2
 
-    fig = plt.figure(figsize=(6.6, 3.15))
-    gs = fig.add_gridspec(2, 1, height_ratios=[1.9, 1.0], hspace=0.08)
+    fig = plt.figure(figsize=(6.6, 4.25))
+    gs = fig.add_gridspec(3, 1, height_ratios=[2.1, 1.0, 0.72], hspace=0.5)
     ax1 = fig.add_subplot(gs[0])
     ax2 = fig.add_subplot(gs[1], sharex=ax1)
+    ax3 = fig.add_subplot(gs[2])
 
+    # (a) piano roll with beat/bar grid
     draw_notes(ax1, notes, 0, 32, (ymin, ymax), BLUE, height=0.72)
-    ax1.axvline(16, color="#9AA3AD", lw=0.7, ls=(0, (3, 2)))
+    for b in range(0, 33, 4):
+        ax1.axvline(b, color="#E3E7EC", lw=0.4, zorder=0)
+    ax1.axvline(16, color="#8C97A3", lw=0.7, ls=(0, (3, 2)))
     ax1.set_ylabel("MIDI pitch")
     ax1.tick_params(labelbottom=False)
+    ax1.set_yticks(np.arange(56, 67, 2))
+    ax1.text(8, ymax - 0.2, "bar 1", ha="center", va="top", fontsize=6.2, color="#6B7480")
+    ax1.text(24, ymax - 0.2, "bar 2", ha="center", va="top", fontsize=6.2, color="#6B7480")
+    panel(ax1, "a", x=-0.09, y=1.02)
 
+    # (b) token strip with callouts
     cmap = plt.get_cmap("Blues")
+    ax2.set_ylim(0, 1.62)
     for i, t in enumerate(tokens):
         if t >= PITCH_BASE:
             col = cmap(0.48 + 0.4 * (t - PITCH_BASE) / 84.0)
@@ -253,25 +263,50 @@ def fig01():
         else:
             col, txt, tc = "#FFFFFF", "1", "#7A828C"
         ax2.add_patch(Rectangle((i, 0), 1, 1, facecolor=col, edgecolor="#C4CBD3", lw=0.4))
-        ax2.text(i + 0.5, 0.5, txt, ha="center", va="center", fontsize=6.0, color=tc)
-    ax2.set_ylim(0, 1)
+        ax2.text(i + 0.5, 0.5, txt, ha="center", va="center", fontsize=5.9, color=tc)
+    ax2.annotate("onset token 44 = 4 + 64 − 24  (E4)",
+                 xy=(2.5, 1.0), xytext=(0.3, 1.43), fontsize=6.0, color="#2B5F8A", ha="left",
+                 arrowprops=dict(arrowstyle="->", lw=0.6, color="#5A7D9A"))
+    ax2.annotate("HOLD = 0 extends the note", xy=(4.5, 1.0), xytext=(7.0, 1.08),
+                 fontsize=6.0, color="#4D5661", ha="left",
+                 arrowprops=dict(arrowstyle="->", lw=0.6, color="#8C97A3"))
+    ax2.annotate("REST = 1", xy=(25.0, 1.0), xytext=(22.0, 1.35), fontsize=6.0, color="#6B7480", ha="left",
+                 arrowprops=dict(arrowstyle="->", lw=0.6, color="#8C97A3"))
     ax2.set_yticks([])
     ax2.set_xlim(0, 32)
     ax2.set_xticks(np.arange(0, 33, 8))
     ax2.set_xlabel("16th-note grid (32 cells = 2 bars, 8 beats)")
-    ax2.spines["left"].set_visible(False)
-    ax2.spines["top"].set_visible(False)
-    ax2.spines["right"].set_visible(False)
+    for sp in ["left", "top", "right"]:
+        ax2.spines[sp].set_visible(False)
     ax2.spines["bottom"].set_color("#333333")
     ax2.spines["bottom"].set_linewidth(0.6)
+    panel(ax2, "b", x=-0.09, y=1.02)
 
-    handles = [Patch(facecolor=BLUE, label="Onset: token = 4 + MIDI pitch − 24"),
-               Patch(facecolor="#DCE3EA", label="HOLD = 0"),
-               Patch(facecolor="#FFFFFF", edgecolor="#C4CBD3", label="REST = 1"),
-               Patch(facecolor="#7B8794", label="MASK = 3 (absorbing state)")]
-    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.035),
-               ncol=4, fontsize=6.6, handlelength=1.0, columnspacing=1.0)
-    fig.subplots_adjust(bottom=0.22, top=0.97, left=0.12, right=0.985)
+    # (c) vocabulary schematic: 4 special tokens + pitch range
+    ax3.set_xlim(0, 100)
+    ax3.set_ylim(0, 1.0)
+    ax3.axis("off")
+    specials = [("0", "HOLD", "#DCE3EA", "#4D5661"), ("1", "REST", "#F4F6F8", "#6B7480"),
+                ("2", "PAD", "#FFF3D6", "#8A6A1F"), ("3", "MASK", "#6F7B88", "white")]
+    for j, (val, name, fc, tc) in enumerate(specials):
+        x = 0.5 + j * 5.3
+        ax3.add_patch(Rectangle((x, 0.32), 4.5, 0.42, facecolor=fc, edgecolor="#B7C0CA", lw=0.5))
+        ax3.text(x + 2.25, 0.53, val, ha="center", va="center", fontsize=5.8, color=tc)
+        ax3.text(x + 2.25, 0.14, name, ha="center", va="center", fontsize=5.3, color="#4D5661")
+    ax3.text(0.5, 0.93, "special tokens", ha="left", va="center", fontsize=6.0, color="#4D5661")
+    x0, x1 = 24.5, 99.0
+    for k in range(84):
+        col = cmap(0.28 + 0.67 * k / 83.0)
+        ax3.add_patch(Rectangle((x0 + k * (x1 - x0) / 84.0, 0.24), (x1 - x0) / 84.0 + 0.05, 0.56,
+                                facecolor=col, edgecolor="none"))
+    ax3.add_patch(Rectangle((x0, 0.24), x1 - x0, 0.56, facecolor="none", edgecolor="#B7C0CA", lw=0.5))
+    ax3.text((x0 + x1) / 2, 0.93, "pitch onsets: token = 4 + MIDI pitch − 24   (tokens 4–88  ↔  MIDI 24–108)",
+             ha="center", va="center", fontsize=6.0, color="#2B5F8A")
+    for x, lab in [(x0, "4 / MIDI 24"), ((x0 + x1) / 2, "46 / MIDI 66"), (x1, "88 / MIDI 108")]:
+        ax3.plot([x, x], [0.19, 0.24], color="#6B7480", lw=0.5)
+        ax3.text(x, 0.13, lab, ha="center", va="top", fontsize=5.2, color="#6B7480")
+    panel(ax3, "c", x=-0.09, y=0.96)
+    fig.subplots_adjust(left=0.115, right=0.985, top=0.96, bottom=0.04)
     save(fig, "fig01_encoding.png")
 
 
@@ -290,73 +325,150 @@ def rbox(ax, x, y, w, h, text="", face="#F7F9FB", edge="#8C97A3", lw=0.8,
                 linespacing=1.25)
 
 
-def arrow(ax, x1, y1, x2, y2, color="#4D5661", lw=0.9, style="-|>"):
+def arrow(ax, x1, y1, x2, y2, color="#4D5661", lw=0.9, style="-|>", ls="-"):
     ax.add_patch(FancyArrowPatch((x1, y1), (x2, y2), arrowstyle=style,
                                  mutation_scale=8, color=color, linewidth=lw,
-                                 shrinkA=0, shrinkB=0, zorder=1))
+                                 linestyle=ls, shrinkA=0, shrinkB=0, zorder=1))
 
 
-# ---------------------------------------------------------------------------
-# Fig 2: architecture
-# ---------------------------------------------------------------------------
+def mini_matrix(ax, x, y, w, h, base_color, rows=3, cols=6, seed=0):
+    rng = np.random.default_rng(seed)
+    for r in range(rows):
+        for c in range(cols):
+            # vary alpha smoothly to suggest embedding rows
+            v = 0.25 + 0.65 * ((np.sin(0.9 * c + 0.7 * r + seed) + 1) / 2)
+            ax.add_patch(Rectangle((x + c * w / cols, y + r * h / rows), w / cols, h / rows,
+                                   facecolor=base_color, alpha=float(v), edgecolor="none", zorder=3))
+
+
 def fig02():
-    fig, ax = plt.subplots(figsize=(6.6, 4.55))
+    fig, ax = plt.subplots(figsize=(6.6, 7.25))
     ax.set_xlim(0, 100)
-    ax.set_ylim(0, 100)
+    ax.set_ylim(0, 155)
     ax.axis("off")
 
-    # input
-    rbox(ax, 3, 88, 94, 10, "", face="#F7F9FB", edge="#8C97A3", lw=0.8)
-    ax.text(5.2, 93, "Input tokens  x(t), vocab 0–88, L = 1024 (64 bars)",
-            ha="left", va="center", fontsize=7.2, color=DARK)
+    # ---------------- input ----------------
+    rbox(ax, 3, 141, 94, 11.5, "", face="#F7F9FB", edge="#8C97A3", lw=0.8)
+    ax.text(5.2, 149.0, "Input token sequence", ha="left", va="center", fontsize=7.1, weight="bold", color=DARK)
+    ax.text(5.2, 145.2, "x(t) in {0..88}, L = 1024 (64 bars); visible tokens + MASK", ha="left", va="center",
+            fontsize=6.6, color="#4D5661")
     mini = [BLUE, "#DCE3EA", "#FFFFFF", GREEN, "#7B8794", BLUE, "#FFFFFF", "#DCE3EA",
             BLUE, "#7B8794", GREEN, "#DCE3EA", "#FFFFFF", BLUE, "#7B8794", "#FFFFFF"]
     for i, c in enumerate(mini):
-        ax.add_patch(Rectangle((64.5 + i * 1.85, 89.6), 1.65, 5.4, facecolor=c,
+        ax.add_patch(Rectangle((65.0 + i * 1.85, 143.2), 1.65, 7.2, facecolor=c,
                                edgecolor="#C4CBD3", lw=0.3, zorder=4))
-    arrow(ax, 50, 88, 50, 84.6)
+    arrow(ax, 50, 141, 50, 136.5)
 
-    # embeddings
-    rbox(ax, 3, 67.5, 94, 17, "", face="#FBFCFD", edge="#B4BDC7", lw=0.8)
-    ax.text(5, 82.1, "Embeddings (summed per position)", ha="left", va="center",
-            fontsize=7.2, color="#4D5661", weight="bold")
-    ew, ey, eh = 18.2, 69.8, 8.0
-    exs = [6.5, 29.6, 52.7, 75.8]
-    labels = ["Token\n89 × 192", "Position\n1024 × 192", "Bar phase\n16 × 192", "Diffusion step\n129 × 192"]
-    faces = ["#E6F0FA", "#E6F5F1", "#FDF2E3", "#F5EAF2"]
-    edges = [BLUE, GREEN, YELLOW, PURPLE]
-    for x, lab, fc, ec in zip(exs, labels, faces, edges):
-        rbox(ax, x, ey, ew, eh, lab, face=fc, edge=ec, size=6.9)
-    for x in [27.0, 50.1, 73.2]:
-        ax.text(x, ey + eh / 2, "+", ha="center", va="center", fontsize=11,
-                color="#6B7480", weight="bold")
-    arrow(ax, 50, 67.5, 50, 64.0)
+    # ---------------- embeddings ----------------
+    rbox(ax, 3, 111, 94, 25.5, "", face="#FBFCFD", edge="#B4BDC7", lw=0.8)
+    ax.text(5, 133.6, "Embeddings (summed per position)", ha="left", va="center",
+            fontsize=7.0, weight="bold", color="#4D5661")
+    emb = [
+        ("Token", "89 × 192", BLUE, "#E6F0FA", 0, 1),
+        ("Position", "1024 × 192", GREEN, "#E6F5F1", 1, 2),
+        ("Bar phase", "16 × 192", YELLOW, "#FDF2E3", 2, 3),
+        ("Diffusion step", "129 × 192", PURPLE, "#F5EAF2", 3, 4),
+    ]
+    x_positions = [5.0, 28.2, 51.4, 74.6]
+    for (name, shape, ec, fc, mi, seed), x in zip(emb, x_positions):
+        rbox(ax, x, 113.4, 19.4, 16.5, "", face=fc, edge=ec, lw=0.8)
+        mini_matrix(ax, x + 2.0, 122.2, 15.4, 5.6, ec, rows=3, cols=7, seed=seed + 1)
+        ax.text(x + 9.7, 119.2, name, ha="center", va="center", fontsize=6.8, weight="bold", color=DARK)
+        ax.text(x + 9.7, 115.8, shape, ha="center", va="center", fontsize=6.2, color="#4D5661")
+    for x in [26.7, 49.9, 73.1]:
+        ax.add_patch(Circle((x, 121.5), 1.55, facecolor="white", edgecolor="#8C97A3", lw=0.6, zorder=3))
+        ax.text(x, 121.5, "+", ha="center", va="center", fontsize=9, color="#4D5661", weight="bold", zorder=4)
+    arrow(ax, 50, 111, 50, 106.5)
 
-    # hybrid frame
-    rbox(ax, 3, 29.5, 94, 34.5, "", face="#FBFCFD", edge=BLUE, lw=0.9)
-    ax.text(5, 61.4, "Hybrid denoiser  (d = 192, 2.59M parameters)",
-            ha="left", va="center", fontsize=7.6, color=BLUE, weight="bold")
-    rbox(ax, 6.5, 47.6, 87, 9.2,
-         "3 × dilated Conv1D blocks (k = 3, dilation 1, 2, 4) + FiLM(t) + residual",
-         face="#E6F0FA", edge=BLUE, lw=0.7, size=7.2)
-    arrow(ax, 50, 47.6, 50, 43.6)
-    rbox(ax, 6.5, 34.0, 87, 9.2,
-         "4 × Transformer encoder layers (4 heads, FFN 768, pre-norm, GELU, dropout 0.1)",
-         face="#E6F5F1", edge=GREEN, lw=0.7, size=7.2)
-    arrow(ax, 50, 29.5, 50, 26.0)
+    # ---------------- hybrid backbone ----------------
+    rbox(ax, 3, 40, 94, 66, "", face="#FBFCFD", edge=BLUE, lw=0.9)
+    ax.text(5, 103.3, "Hybrid denoiser  (d = 192, 4 heads, 2.59M parameters)",
+            ha="left", va="center", fontsize=7.2, weight="bold", color=BLUE)
 
-    # output
-    rbox(ax, 15, 16.8, 70, 9.2,
-         "LayerNorm → Linear (192 → 89)\nlogits pθ(x0 | x(t))   [1024 × 89]",
-         face="#FFFFFF", edge="#4D5661", lw=0.8, size=7.3)
-    arrow(ax, 33, 16.8, 27, 12.6)
-    arrow(ax, 67, 16.8, 73, 12.6)
-    rbox(ax, 3, 2.2, 45, 10.2,
-         "Training\nmasked-token cross-entropy\nstep weight × pitch weight (1+4 rec / 1 gen)",
-         face="#FDF2E3", edge=YELLOW, lw=0.8, size=6.7)
-    rbox(ax, 52, 2.2, 45, 10.2,
-         "Inference\nreconstruction: one-shot argmax\ngeneration: 128-step reveal (top-k 20)",
-         face="#FCECE6", edge=ORANGE, lw=0.8, size=6.7)
+    # conv stem
+    ax.text(5, 98.5, "3 × dilated residual Conv1D blocks (kernel 3)", ha="left", va="center",
+            fontsize=6.7, color="#2B5F8A", weight="bold")
+    conv_x = [5.2, 34.8, 64.4]
+    dilations = [1, 2, 4]
+    for ci, (x, d) in enumerate(zip(conv_x, dilations)):
+        w = 28.0
+        rbox(ax, x, 80.0, w, 16.0, "", face="#E6F0FA", edge=BLUE, lw=0.7)
+        ax.text(x + w / 2, 94.5, f"dilation d = {d}", ha="center", va="center", fontsize=6.3, weight="bold", color="#2B5F8A")
+        # node glyph: 7 nodes in a row, arcs for dilation
+        xs = [x + 2.2 + j * 3.55 for j in range(7)]
+        y0 = 86.8
+        for j, xj in enumerate(xs):
+            ax.add_patch(Circle((xj, y0), 0.55, facecolor="white", edgecolor=BLUE, lw=0.5, zorder=4))
+        for j in range(7 - d):
+            ax.add_patch(FancyArrowPatch((xs[j], y0 + 0.55), (xs[j + d], y0 + 0.55),
+                                         arrowstyle="-", connectionstyle="arc3,rad=-0.25",
+                                         color=BLUE, lw=0.55, alpha=0.8, zorder=3))
+        ax.text(x + w / 2, 83.0, "FiLM(t) + residual", ha="center", va="center", fontsize=5.9, color="#4D5661")
+        if ci < 2:
+            arrow(ax, x + w + 0.2, 88.0, x + w + 2.4, 88.0, lw=0.8)
+    arrow(ax, 50, 80.0, 50, 76.2)
+
+    # transformer block + attention inset
+    ax.text(5, 73.0, "4 × Transformer encoder layers (bidirectional, pre-norm)", ha="left", va="center",
+            fontsize=6.7, color="#1F6F5C", weight="bold")
+    rbox(ax, 4.8, 46.0, 62.5, 24.5, "", face="#E6F5F1", edge=GREEN, lw=0.7)
+    # internal components
+    rbox(ax, 12.5, 63.2, 48.5, 5.4, "Multi-head self-attention  (4 heads)", face="white", edge=GREEN, lw=0.6, size=5.9)
+    rbox(ax, 20.5, 57.0, 32.5, 4.0, "Add & Norm", face="white", edge="#8C97A3", lw=0.5, size=5.6)
+    rbox(ax, 12.5, 50.5, 48.5, 4.8, "FFN: 192 → 768 → 192, GELU", face="white", edge=GREEN, lw=0.6, size=5.9)
+    rbox(ax, 20.5, 46.5, 32.5, 3.6, "Add & Norm", face="white", edge="#8C97A3", lw=0.5, size=5.6)
+    arrow(ax, 36.8, 64.0, 36.8, 61.2, lw=0.7)
+    arrow(ax, 36.8, 57.0, 36.8, 55.5, lw=0.7)
+    arrow(ax, 36.8, 50.5, 36.8, 50.2, lw=0.7)
+    # residual bypasses on the left
+    ax.plot([8.2, 8.2, 17.0], [65.9, 59.0, 59.0], color="#8C97A3", lw=0.6, ls=(0, (2, 2)))
+    arrow(ax, 17.0, 59.0, 20.2, 59.0, color="#8C97A3", lw=0.6)
+    ax.plot([8.2, 8.2, 17.0], [55.5, 48.3, 48.3], color="#8C97A3", lw=0.6, ls=(0, (2, 2)))
+    arrow(ax, 17.0, 48.3, 20.2, 48.3, color="#8C97A3", lw=0.6)
+    ax.text(6.6, 59.0, "+", fontsize=7, color="#4D5661", ha="center", va="center")
+    ax.text(6.6, 48.3, "+", fontsize=7, color="#4D5661", ha="center", va="center")
+
+    # attention inset (schematic)
+    rbox(ax, 71.0, 46.0, 24.0, 24.5, "", face="white", edge=GREEN, lw=0.6)
+    ax.text(83.0, 68.3, "attention map (schematic)", ha="center", va="center", fontsize=5.4, color="#4D5661")
+    n = 14
+    ii, jj = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
+    M = np.exp(-((ii - jj) ** 2) / 18.0) + 0.45 * np.exp(-((ii - jj - 5) ** 2) / 9.0) * (ii > jj)
+    M = M / M.max()
+    ax.imshow(M, extent=(73.2, 92.8, 48.2, 66.0), origin="lower", cmap="Blues", vmin=0, vmax=1, aspect="auto", zorder=2)
+    ax.text(83.0, 44.0, "all 1024 positions attend to each other", ha="center", va="center", fontsize=5.1, color="#6B7480")
+
+    arrow(ax, 50, 40, 50, 35.5)
+
+    # ---------------- output head ----------------
+    rbox(ax, 7, 25.5, 60.0, 10.0, "LayerNorm → Linear (192 → 89)\nlogits  [1024 × 89]",
+         face="#FFFFFF", edge="#4D5661", lw=0.8, size=6.7)
+    # mini distribution glyph
+    rbox(ax, 70.0, 25.5, 25.0, 10.0, "", face="white", edge="#8C97A3", lw=0.6)
+    ax.text(82.5, 33.4, "per-position p(x0 | xt)", ha="center", va="center", fontsize=5.3, color="#4D5661")
+    heights = [0.15, 0.35, 0.20, 0.85, 0.40, 0.25, 0.55, 0.30, 0.18, 0.10]
+    cols = ["#DCE3EA", "#F4F6F8", "#FFF3D6", BLUE, BLUE, BLUE, BLUE, BLUE, BLUE, BLUE]
+    for j, (h, c) in enumerate(zip(heights, cols)):
+        ax.add_patch(Rectangle((72.0 + j * 2.15, 27.2), 1.55, h * 4.4, facecolor=c, edgecolor="none", zorder=3))
+    ax.plot([72.0 + 3 * 2.15 + 0.77, 72.0 + 3 * 2.15 + 0.77], [26.8, 32.2], color=ORANGE, lw=0.7, zorder=4)
+    # split arrows to training / inference
+    ax.plot([37, 37, 25], [25.5, 22.8, 22.8], color="#4D5661", lw=0.8)
+    arrow(ax, 25, 22.8, 25, 20.2)
+    ax.plot([63, 63, 75], [25.5, 22.8, 22.8], color="#4D5661", lw=0.8)
+    arrow(ax, 75, 22.8, 75, 20.2)
+
+    # ---------------- bottom blocks ----------------
+    rbox(ax, 3, 2.0, 46, 18.2, "", face="#FDF2E3", edge=YELLOW, lw=0.8)
+    ax.text(26, 17.5, "Training objective", ha="center", va="center", fontsize=6.8, weight="bold", color="#8A6A1F")
+    ax.text(26, 13.4, "only masked positions contribute", ha="center", va="center", fontsize=5.8, color="#4D5661")
+    ax.text(26, 9.6, "L = Σ w(t) (1 + λ I_pitch) CE", ha="center", va="center", fontsize=6.1, color=DARK)
+    ax.text(26, 5.7, "w(t) = (T−t−1)/T;  λ = 4 (rec.) / 0 (gen)", ha="center", va="center", fontsize=5.6, color="#4D5661")
+
+    rbox(ax, 51, 2.0, 46, 18.2, "", face="#FCECE6", edge=ORANGE, lw=0.8)
+    ax.text(74, 17.5, "Inference", ha="center", va="center", fontsize=6.8, weight="bold", color="#9C3D00")
+    ax.text(74, 13.2, "Reconstruction: one-shot argmax", ha="center", va="center", fontsize=5.8, color="#4D5661")
+    ax.text(74, 9.8, "Generation: 128-step ancestral reveal", ha="center", va="center", fontsize=5.8, color="#4D5661")
+    ax.text(74, 5.9, "confidence top-k / random;  top-k 20, temp 1.0", ha="center", va="center", fontsize=5.5, color="#4D5661")
     save(fig, "fig02_architecture.png")
 
 
@@ -370,14 +482,18 @@ def fig03():
     tokens = z["tokens"][idx][:64].astype(int)
     rng = np.random.default_rng(2026)
 
-    fig = plt.figure(figsize=(6.6, 4.25))
-    gs = fig.add_gridspec(2, 1, height_ratios=[1.42, 1.0], hspace=0.5)
-    ax = fig.add_subplot(gs[0])
+    fig = plt.figure(figsize=(6.6, 5.55))
+    gs = fig.add_gridspec(2, 2, height_ratios=[1.15, 1.0], width_ratios=[1.45, 1.0],
+                          hspace=0.55, wspace=0.28)
+    # (a) forward masking
+    ax = fig.add_subplot(gs[0, :])
     levels = [0.0, 0.25, 0.5, 0.75, 1.0]
     cmap = plt.get_cmap("Blues")
+    hidden_counts = []
     for row, lev in enumerate(levels):
         y = len(levels) - 1 - row
         hide = rng.random(len(tokens)) < lev if lev > 0 else np.zeros(len(tokens), bool)
+        hidden_counts.append(int(hide.sum()))
         for i, t in enumerate(tokens):
             if hide[i]:
                 col = "#6F7B88"
@@ -389,49 +505,100 @@ def fig03():
                 col = "#FFFFFF"
             ax.add_patch(Rectangle((i, y), 1, 0.84, facecolor=col,
                                    edgecolor="#DDE2E7", lw=0.2))
-        ax.text(-1.2, y + 0.42, f"t / T = {lev:.2f}", ha="right", va="center", fontsize=7.2)
-    ax.set_xlim(-12, 64)
+        ax.text(-1.2, y + 0.42, f"t / T = {lev:.2f}", ha="right", va="center", fontsize=6.9)
+        ax.text(65.0, y + 0.42, f"{hidden_counts[-1]:2d} MASK", ha="left", va="center",
+                fontsize=5.9, color="#6B7480")
+    ax.annotate("", xy=(72.3, 0.4), xytext=(72.3, 4.45),
+                arrowprops=dict(arrowstyle="-|>", color="#6B7480", lw=0.9,
+                                connectionstyle="arc3,rad=0"))
+    ax.text(74.2, 2.45, "forward: mask each site\nwith prob t/T", rotation=90,
+            ha="center", va="center", fontsize=5.9, color="#4D5661")
+    ax.set_xlim(-12, 80)
     ax.set_ylim(-0.25, 5.15)
     ax.set_yticks([])
     ax.set_xticks([0, 16, 32, 48, 64])
     ax.set_xlabel("16th-note grid (64 cells = 4 bars)")
     for sp in ax.spines.values():
         sp.set_visible(False)
-    ax.text(-0.085, 1.11, "(a)", transform=ax.transAxes, fontsize=8.5, fontweight="bold", ha="left", va="bottom")
+    ax.text(-0.075, 1.08, "(a)", transform=ax.transAxes, fontsize=8.5, fontweight="bold", ha="left", va="bottom")
     ax.legend(handles=[Patch(facecolor="#6F7B88", label="MASK"),
                        Patch(facecolor=BLUE, label="Onset"),
                        Patch(facecolor="#DCE3EA", label="HOLD"),
                        Patch(facecolor="#FFFFFF", edgecolor="#C4CBD3", label="REST")],
-              loc="lower center", bbox_to_anchor=(0.44, -0.38), ncol=4,
-              fontsize=6.6, handlelength=1.0, columnspacing=1.0)
+              loc="lower center", bbox_to_anchor=(0.32, -0.52), ncol=4,
+              fontsize=6.2, handlelength=1.0, columnspacing=0.9)
 
-    # reverse pipeline
-    ax2 = fig.add_subplot(gs[1])
+    # (b) reverse step zoom
+    ax2 = fig.add_subplot(gs[1, 0])
     ax2.set_xlim(0, 100)
-    ax2.set_ylim(0, 38)
+    ax2.set_ylim(0, 68)
     ax2.axis("off")
-    ax2.text(-3.2, 35.0, "(b)", fontsize=8.5, fontweight="bold", ha="left", va="center")
-    boxes = [
-        (2, 14, 16, 13, "xT\nall MASK", "#F7F9FB", "#4D5661"),
-        (21, 14, 17, 13, "Denoiser\nfθ(xt, t)", "#E6F0FA", BLUE),
-        (42, 14, 18, 13, "Reveal rule\nrandom / confidence", "#E6F5F1", GREEN),
-        (64, 14, 16, 13, "x(t−1)\npartially revealed", "#FDF2E3", YELLOW),
-        (84, 14, 14, 13, "x0\nmelody", "#FCECE6", ORANGE),
-    ]
-    for x, y, w, h, txt, fc, ec in boxes:
-        rbox(ax2, x, y, w, h, txt, face=fc, edge=ec, lw=0.8, size=6.8)
-    for x1, x2 in [(18, 21), (38, 42), (60, 64), (80, 84)]:
-        arrow(ax2, x1, 20.5, x2, 20.5)
-    # loop above the boxes, not crossing any text
-    ax2.plot([72, 72, 29.5], [27, 32.2, 32.2], color="#6B7480", lw=0.9, ls=(0, (3, 2)))
-    arrow(ax2, 29.5, 32.2, 29.5, 27.3, color="#6B7480", lw=0.9)
-    ax2.text(50.5, 33.4, "repeat t = T, T−1, …, 1", ha="center", va="bottom",
-             fontsize=6.9, color="#4D5661")
-    ax2.text(50, 7.6, "Random ancestor: each masked site is revealed with probability 1/t and sampled from pθ(x0 | xt).",
-             ha="center", va="center", fontsize=6.7, color="#4D5661")
-    ax2.text(50, 2.8, "Confidence: reveal the top-k positions by confidence, k = ceil(n_missing / t). Reconstruction uses one-shot argmax.",
-             ha="center", va="center", fontsize=6.7, color="#4D5661")
-    fig.subplots_adjust(left=0.1, right=0.985, top=0.96, bottom=0.06)
+    ax2.text(-5.0, 64.5, "(b)", fontsize=8.5, fontweight="bold", ha="left", va="center")
+    seg = tokens[16:32].copy()
+    rng2 = np.random.default_rng(7)
+    hide_mask = rng2.random(16) < 0.5
+    for i in range(16):
+        t = seg[i]
+        if hide_mask[i]:
+            col = "#6F7B88"
+        elif t >= PITCH_BASE:
+            col = cmap(0.55 + 0.35 * (t - PITCH_BASE) / 84.0)
+        elif t == HOLD:
+            col = "#DCE3EA"
+        else:
+            col = "#FFFFFF"
+        ax2.add_patch(Rectangle((4 + i * 2.55, 57), 2.55, 5.0, facecolor=col,
+                                edgecolor="#C4CBD3", lw=0.35))
+    ax2.text(2.5, 59.5, "x(t)", ha="right", va="center", fontsize=6.4)
+    ax2.text(96, 64.5, "repeat t = T, T−1, …, 1", ha="right", va="center", fontsize=5.6, color="#6B7480")
+    arrow(ax2, 24, 57, 24, 51.8)
+    rbox(ax2, 6, 43.5, 36, 8.2, "Denoiser  fθ(x(t), t)\npredict x0 at every position", face="#E6F0FA", edge=BLUE,
+         lw=0.7, size=5.8)
+    arrow(ax2, 24, 43.5, 24, 38.5)
+    rbox(ax2, 4, 23.5, 54, 15.8, "", face="white", edge="#4D5661", lw=0.6)
+    rng3 = np.random.default_rng(11)
+    H = rng3.random((6, 16))
+    H[:, hide_mask] *= 1.25
+    H = np.clip(H, 0, 1)
+    ax2.imshow(H, extent=(6, 50, 25.2, 34.4), origin="lower", cmap="Blues", vmin=0, vmax=1.2, aspect="auto", zorder=2)
+    col_idx = int(np.flatnonzero(hide_mask)[0])
+    ax2.add_patch(Rectangle((6 + col_idx * 44 / 16, 25.2), 44 / 16, 9.2, facecolor="none", edgecolor=ORANGE, lw=1.0, zorder=4))
+    ax2.text(31, 36.8, "per-position class distribution  pθ(x0 | x(t))", ha="center", va="center", fontsize=5.3, color="#4D5661")
+    arrow(ax2, 20, 23.5, 26, 19.2, color="#8C97A3", lw=0.7)
+    arrow(ax2, 43, 23.5, 70, 19.2, color="#8C97A3", lw=0.7)
+    rbox(ax2, 4, 10.2, 46, 8.4, "stay MASK\nprob (t−1)/t", face="#F4F6F8", edge="#6F7B88", lw=0.7, size=5.8)
+    rbox(ax2, 52, 10.2, 44, 8.4, "reveal x0 ~ pθ\nprob 1/t", face="#E6F0FA", edge=BLUE, lw=0.7, size=5.8)
+    # x_{t-1} strip below
+    for i in range(16):
+        col = "#DCE3EA" if i in np.flatnonzero(hide_mask)[:4] else "#FFFFFF"
+        if i == col_idx:
+            col = BLUE
+        ax2.add_patch(Rectangle((28 + i * 2.55, 1.2), 2.55, 4.4, facecolor=col, edgecolor="#C4CBD3", lw=0.3))
+    ax2.text(26, 3.4, "x(t−1)", ha="right", va="center", fontsize=6.2)
+    arrow(ax2, 27, 10.2, 39, 6.0, color="#8C97A3", lw=0.7)
+    arrow(ax2, 74, 10.2, 60, 6.0, color="#8C97A3", lw=0.7)
+
+    # (c) remaining masked fraction schedules
+    ax3 = fig.add_subplot(gs[1, 1])
+    lightgrid(ax3)
+    T = 128
+    steps = np.arange(T, -1, -1)
+    rem_random = np.maximum(steps - 1, 0) / T
+    n = 1024
+    rem_conf = []
+    vals = {T: 1.0}
+    for t in range(T, 0, -1):
+        n -= int(np.ceil(n / t))
+        vals[t - 1] = max(n, 0) / 1024.0
+    rem_conf = [vals[t] for t in steps]
+    ax3.plot(steps, rem_random, color=BLUE, lw=1.2, label="random ancestor (expected)")
+    ax3.plot(steps, rem_conf, color=ORANGE, lw=1.2, label="confidence (k = ceil(n/t))")
+    ax3.set_xlim(T + 2, 0)
+    ax3.set_ylim(-0.03, 1.04)
+    ax3.set_xlabel("Reverse step t")
+    ax3.set_ylabel("Remaining masked fraction")
+    ax3.legend(loc="upper right", fontsize=5.6)
+    ax3.text(-0.26, 1.04, "(c)", transform=ax3.transAxes, fontsize=8.5, fontweight="bold", ha="left", va="bottom")
     save(fig, "fig03_diffusion.png")
 
 
