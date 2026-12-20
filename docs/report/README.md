@@ -19,7 +19,7 @@
 python docs/report/scripts/digitize_scaling.py
 python docs/report/scripts/plot_report_figures.py
 cd docs/report
-typst compile main.typ "../音乐与数学_期中研究题_2026秋_报告.pdf"
+typst compile main.typ "main.pdf"
 ```
 
 听感描述在正文中以「（待补）」留白，试听后可替换 `main.typ` 中对应的 `listen-line` 文本后重新编译。
