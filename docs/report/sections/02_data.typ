@@ -18,7 +18,7 @@
 
 #figure(
   image("../figures/fig01_encoding.png", width: 100%),
-  caption: [旋律与整数 token 的对应关系（test 窗口 `2024_4#336`，前 2 小节）。(a) 由 token 解码得到的钢琴卷帘，纵轴同时给出 MIDI 编号与音名，虚线为小节分界；(b) 同一段旋律的逐格 token 数值，深蓝为起音、中蓝为延音、浅色为休止，箭头标注起音、HOLD 与 REST 的编码；(c) 89 类词表：0–3 为 HOLD/REST/PAD/MASK，4–88 由 $"token" = 4 + "MIDI pitch" - 24$ 映射到 MIDI 24–108。],
+  caption: [旋律与整数 token 的对应关系（test 窗口 `2024_4#336`，前 2 小节）。(a) 旋律按每行 2 拍折行显示：每行的上框为由 token 解码得到的钢琴卷帘（纵轴为 MIDI 音高，行内标注该行首个音符的音高），紧接其下的色块为同一段旋律的逐格 token 数值，深蓝为起音、中蓝为延音、浅色为休止；(b) 89 类词表：0–3 为 HOLD/REST/PAD/MASK，4–88 由 $"token" = 4 + "MIDI pitch" - 24$ 映射到 MIDI 24–108。],
 ) <fig:encoding>
 
 == 划分、增强与统计

@@ -28,7 +28,7 @@ $ cal(L)(theta) = (sum_("遮盖位置") w(t) (1 + lambda I(x_0 >= 4)) ell_("CE")
 
 #figure(
   image("../figures/fig03_diffusion.png", width: 100%),
-  caption: [吸收态离散扩散的前向加噪与反向揭盖。(a) test 窗口前 64 格在 $t/T = 0, 0.25, 0.5, 0.75, 1$ 下的遮盖示意（灰色为 MASK），右侧给出各行的 MASK 数量；(b) 反向一步：去噪网络预测逐位置 $x_0$ 分布后，仍遮盖位置以 $(t-1)/t$ 保持 MASK、以 $1/t$ 按模型分布揭示符号，得到 $x_(t-1)$；(c) 随机祖先与置信度优先两种揭盖规则在 $L=1024$ 上剩余遮盖比例随反向步数 $t$ 的下降曲线。],
+  caption: [吸收态离散扩散的前向加噪与反向揭盖。(a) test 窗口前 64 格在 $t/T = 0, 0.25, 0.5, 0.75, 1$ 下的遮盖示意，每个 64 token 窗口按 8×8 方块显示（灰色为 MASK），下方给出该档的 MASK 数量；(b) 反向一步：去噪网络预测逐位置 $x_0$ 分布后，仍遮盖位置以 $(t-1)/t$ 保持 MASK、以 $1/t$ 按模型分布揭示符号，得到 $x_(t-1)$；(c) 随机祖先与置信度优先两种揭盖规则在 $L=1024$ 上剩余遮盖比例随反向步数 $t$ 的下降曲线。],
 ) <fig:diffusion>
 
 
@@ -38,7 +38,7 @@ $ cal(L)(theta) = (sum_("遮盖位置") w(t) (1 + lambda I(x_0 >= 4)) ell_("CE")
 
 #figure(
   image("../figures/fig02_architecture.png", width: 100%),
-  caption: [Hybrid 去噪网络结构。左侧为整体数据流：输入 token 经四类嵌入（token、位置、小节拍位、扩散步）求和后进入去噪网络，再由输出头给出逐位置 logits，框内标注张量形状；右侧为虚线展开的去噪网络：3 个膨胀率 1/2/4 的残差卷积块（FiLM 注入扩散步 $t$）提取局部音型，4 层双向 Transformer 编码器（多头自注意力、Add & Norm、前馈层与残差相加）建模长程依赖，最后经 LayerNorm 与线性层输出 89 类 logits；底部图例给出前向、残差相加、扩散步条件与放大引线的线型含义。],
+  caption: [Hybrid 去噪网络的张量流。左侧为整体数据流：输入 token（$L times 1$）经四类嵌入求和得到 $L times 192$ 的隐藏表示，经 3 个残差膨胀卷积块与 4 层 Transformer 编码器后由输出头得到 $L times 89$ 的 logits，$L = 1024$。右侧为虚线展开的两个模块：残差膨胀卷积块（Conv1d k=3、膨胀率 1/2/4、FiLM 以扩散步 $t$ 生成 $gamma, beta in RR^192$、GELU + LayerNorm 与残差相加）与 Transformer 编码器层（多头自注意力、Add & Norm、前馈层 192 → 768 → 192 与残差相加），右下给出 $L times L$ 的注意力矩阵；底部图例给出前向、残差相加、扩散步条件与放大引线的线型含义。],
 ) <fig:arch>
 
 == 训练配方与短窗消融
