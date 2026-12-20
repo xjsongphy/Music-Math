@@ -1,0 +1,40 @@
+{
+  "model": {
+    "arch": "hybrid",
+    "width": 192,
+    "layers": 4,
+    "heads": 4,
+    "dropout": 0.1,
+    "steps": 128,
+    "vocab": 89,
+    "max_len": 1024,
+    "loops": 3,
+    "experts": 2,
+    "sparse_window": 128
+  },
+  "checkpoint": "b8fc217f5d3ee49d85f7753d95e693f9088e238553822dae65d5cc52edbac0f4",
+  "reference": "46c81ac8e7c7a6d5330e3f6d366f1d70e549623a2ac06d925e08ab24d75640b3",
+  "torch": "2.14.1+cu126",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "sampler": "sample",
+  "top_k": 20,
+  "temperature": 1,
+  "labels": [
+    "base",
+    "pick10_Q1",
+    "pick10_Q2",
+    "pick10_Q3",
+    "pick10_Q4",
+    "pick1_Q1",
+    "pick1_Q2",
+    "pick1_Q3",
+    "pick1_Q4",
+    "force1_Q1",
+    "force1_Q2",
+    "force1_Q3",
+    "force1_Q4"
+  ],
+  "exact_base": 32,
+  "exact_pick1": 32,
+  "seconds": 154.1561804995872
+}

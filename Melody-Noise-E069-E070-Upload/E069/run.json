@@ -1,0 +1,84 @@
+{
+  "checkpoint": "b8fc217f5d3ee49d85f7753d95e693f9088e238553822dae65d5cc52edbac0f4",
+  "reference": "fd658546ba2286eb1def7f4e120d5bdc8d2e4be7e6cb07ebe761b1824d415d48",
+  "seconds": 165.02043180027977,
+  "model": {
+    "arch": "hybrid",
+    "width": 192,
+    "layers": 4,
+    "heads": 4,
+    "dropout": 0.1,
+    "steps": 128,
+    "vocab": 89,
+    "max_len": 1024,
+    "loops": 3,
+    "experts": 2,
+    "sparse_window": 128
+  },
+  "sampler": "sample",
+  "top_k": 20,
+  "temperature": 1,
+  "batch": 14,
+  "seed_offset": 10000000,
+  "exact_raw_replays": 32,
+  "torch": "2.14.1+cu126",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "conditions": [
+    [
+      "base",
+      0
+    ],
+    [
+      "pick",
+      1
+    ],
+    [
+      "pick",
+      10
+    ],
+    [
+      "pick",
+      51
+    ],
+    [
+      "pick",
+      102
+    ],
+    [
+      "time",
+      1
+    ],
+    [
+      "time",
+      10
+    ],
+    [
+      "time",
+      51
+    ],
+    [
+      "time",
+      102
+    ],
+    [
+      "both",
+      1
+    ],
+    [
+      "both",
+      10
+    ],
+    [
+      "both",
+      51
+    ],
+    [
+      "both",
+      102
+    ],
+    [
+      "independent",
+      1024
+    ]
+  ]
+}
