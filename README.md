@@ -1,6 +1,6 @@
 # 音乐与数学 · 流行旋律的离散扩散生成与重建
 
-课程研究项目（2026 秋「音乐与数学」期中题）。在 BiMMuDa 人工标注的欧美流行歌曲主旋律上，训练小型**吸收态离散扩散模型**（mask/absorbing D3PM），研究三个互不替代的问题：
+课程研究项目（2026 秋「音乐与数学」期中题，选题 3「旋律的扰动与重建」）。在 BiMMuDa 人工标注的欧美流行歌曲主旋律上，训练小型**吸收态离散扩散模型**（mask/absorbing D3PM），研究三个互不替代的问题：
 
 1. **拟合**：模型能否学到训练数据的序列规律；
 2. **重建**：对未见歌曲，在不同遮盖比例（10/25/50/75/90%）下恢复原旋律；
@@ -12,31 +12,45 @@
 
 | 入口 | 内容 |
 | --- | --- |
-| `LONG_DEMO/index.html` | 长序列演示：约 2 分钟生成旋律、长旋律重建、小节自相似矩阵 |
-| `LONG_DEMO/RESULTS.md` | 长序列结果、窗口长度对照与限制 |
-| `FINAL_DEMO/index.html` | 短序列演示：64 token 生成与重建案例 |
-| `FINAL_DEMO/metrics/RESULTS.md` | 短序列主结果（pooled/micro，3 seeds） |
-| `AGENTS.md` | 项目唯一入口文档：数据、表示、协议、假设、实验台账索引 |
+| **`docs/report/main.pdf`** | **课程报告成品**（26+ 页，含目录、模型图、重建/生成/统计/scaling 与听感留白） |
+| `docs/report/README.md` | 报告源码结构、配图脚本与编译方法（Typst + Scholia） |
+| `docs/report/assets/README.md` | **报告试听音频 / MIDI / 谱例索引**（全部集中在 `docs/report/assets/`） |
+| `demos/long_1024/index.html` | 长序列演示：约 2 分钟生成旋律、长旋律重建、小节自相似矩阵 |
+| `demos/long_1024/RESULTS.md` | 长序列结果、窗口长度对照与限制 |
+| `demos/short_64/index.html` | 短序列演示：64 token 生成与重建案例 |
+| `demos/short_64/metrics/RESULTS.md` | 短序列主结果（pooled/micro，3 seeds） |
+| `demos/diffusion_tutorial/` | 扩散模型教学演示（独立小项目） |
+| `AGENTS.md` | 项目研究记录总入口：数据、表示、协议、假设、实验台账索引 |
 
-> WAV/MIDI 与 `*.pt` 权重只保留在本地、不随仓库分发（见 `.gitignore`）；仓库内提供 PNG 预览、模型配置与全部指标。
+> 权重（`*.pt`）、训练数据与运行目录（`research/data/`、`research/runs/`、`research/artifacts/`）只保留在本地、不随仓库分发（见 `.gitignore`）。报告实际引用的试听音频（FLAC）、MIDI 与谱例是例外，已统一收入 `docs/report/assets/` 并随仓库提交。
 
 ## 仓库结构
 
 ```
-AGENTS.md                      项目总入口（中文）
-docs/                          课程题目原文
-research/
-  src/                         数据管线、表示、扩散、采样、评估、渲染、CLI
-  scripts/                     训练/导出脚本
-  prototypes/event/            事件级表示原型（负结果对照）
-  PROGRAM.md PROTOCOL.md       任务书原文 / 冻结评估协议
-  ENVIRONMENT.md PROGRESS.md   环境与进展
-  EXPERIMENTS.tsv HYPOTHESES.md 实验台账 / 假设与决策
-  data/ runs/ artifacts/       本地数据、训练产物（不提交）
-FINAL_DEMO/                    64 token 最终演示
-LONG_DEMO/                     1024 token 最终演示
-artifacts/                     2026-12-09 阶段试听与索引
-archive/                       旧课程项目与仓库历史备份（bundle 不入库）
+Music&Math/
+├─ README.md                    本文件：总览与入口
+├─ AGENTS.md                    研究过程档案（数据/协议/假设/实验记录）
+├─ docs/
+│  ├─ 音乐与数学_期中研究题_2026秋.pdf   课程题目原文
+│  ├─ report/                   报告成品及其全部源文件
+│  │  ├─ main.pdf / main.typ    编译成品与 Typst 主文件
+│  │  ├─ macros.typ, sections/  一章一个子文件；共享宏
+│  │  ├─ figures/               14 张论文风格配图
+│  │  ├─ scripts/               配图与 scaling 数值读取脚本
+│  │  ├─ refs/, data/           参考文献 / 图表源数据
+│  │  └─ assets/                报告试听音频 FLAC、MIDI 与谱例（统一集中）
+│  └─ studies/                  协作研究材料（原样保留）
+│     ├─ melody-structure/      E061–E068 结构统计与听析
+│     └─ noise-perturbation/    E069–E070 生成扰动实验
+├─ demos/                       可交互/可浏览演示
+│  ├─ long_1024/                1024 token 长序列最终演示（生成/重建/自相似矩阵）
+│  ├─ short_64/                 64 token 短序列最终演示
+│  └─ diffusion_tutorial/       扩散模型教学演示
+├─ research/                    数据管线、模型、采样、评估、渲染与实验脚本
+│  ├─ src/  scripts/  prototypes/
+│  ├─ PROGRAM.md PROTOCOL.md HYPOTHESES.md PROGRESS.md ...
+│  └─ data/ runs/ artifacts/    本地数据与训练产物（不提交）
+└─ archive/                     历史归档：旧课程项目、旧配图工具/产物、legacy_artifacts
 ```
 
 ## 数据
@@ -69,7 +83,7 @@ uv sync                      # 依赖见 pyproject.toml / uv.lock（torch cu126�
 - 长序列 test，one-shot，3 repeats，pitch 准确率 @10/25/50/75/90% 遮盖：**0.750 / 0.681 / 0.542 / 0.386 / 0.270**；note F1 **0.692 / 0.621 / 0.489 / 0.348 / 0.241**（渐进式 512→1024）。
 - 短序列 test，Hybrid 模型：10% pitch 0.422±0.001，50% pitch 0.342±0.007，显著优于 Markov / unigram / identity 基线。
 - 生成：严格有效序列 100%，无训练窗口精确复制；长序列的自然动机重复仍是主要边界。
-- 层次化「节奏→音高」、Loop/稀疏/MoE 等架构尝试均未超过 4 层 Hybrid（负结果记录在 `LONG_DEMO/` 与 `research/HYPOTHESES.md`）。
+- 层次化「节奏→音高」、Loop/稀疏/MoE 等架构尝试均未超过 4 层 Hybrid（负结果记录在 `demos/long_1024/` 与 `research/HYPOTHESES.md`）。
 
 ## 限制
 
@@ -94,10 +108,10 @@ uv sync                      # 依赖见 pyproject.toml / uv.lock（torch cu126�
 | `research/scripts/scaling_linux.sh` | 图8 的 scaling 实验（数据效率 + 模型宽度）流程：子集构造 → 多卡并行训练/评估 → 汇总 CSV → 画 fig08 |
 | `research/src/scaling_data.py` | 按「整首歌」抽训练子集（固定 seed、子集嵌套；val/test/onerepublic 不变），写 `data/scaling/bimmuda_long_1024_fracXXXX/` |
 | `research/src/scaling_eval.py` | 单 run 统一口径评估，写 `runs/<id>/scaling_eval.json`（固定掩码 val token CE、val/test 10%/50% 音高准确率、参数量） |
-| `research/src/scaling_collect.py` | 扫描 `runs/scale_data_*` / `runs/scale_width_*`，生成与 `report-figure-kit/templates/` 表头一致的 `research/scaling/data_efficiency.csv`、`model_width.csv` |
-| `report-figure-kit/` | 报告配图脚本包（numpy + matplotlib，只读仓库产物，输出 10 张 PNG：fig01、fig02a/b、fig03–fig08） |
+| `research/src/scaling_collect.py` | 扫描 `runs/scale_data_*` / `runs/scale_width_*`，生成与 `archive/legacy_report_figure_kit/templates/` 表头一致的 `research/scaling/data_efficiency.csv`、`model_width.csv` |
+| `archive/legacy_report_figure_kit/` | 报告配图脚本包（numpy + matplotlib，只读仓库产物，输出 10 张 PNG：fig01、fig02a/b、fig03–fig08） |
 
-`research/data/`、`research/runs/`、`research/artifacts/` 仍按 `.gitignore` 不入库；`report_figures_out/` 为配图输出目录。
+`research/data/`、`research/runs/`、`research/artifacts/` 仍按 `.gitignore` 不入库；`archive/legacy_report_figures_out/` 为配图输出目录。
 
 ### 环境：复用 conda `pubpy` 的 torch/numpy
 
@@ -135,16 +149,16 @@ bash scripts/run_all_linux.sh data        # 只做数据
 bash scripts/run_all_linux.sh train       # 只训练缺失的 run
 bash scripts/run_all_linux.sh eval        # 只做评估 / 生成 / 汇总导出
 bash scripts/run_all_linux.sh scaling     # 只做 scaling 实验（图8）
-bash scripts/run_all_linux.sh export      # 只重拼 LONG_DEMO（旧目录自动备份为 LONG_DEMO.bak.<时间>）
-bash scripts/run_all_linux.sh figures     # 只跑 report-figure-kit（可追加 --only fig03 等参数）
+bash scripts/run_all_linux.sh export      # 只重拼 demos/long_1024（旧目录自动备份为 demos/long_1024.bak.<时间>）
+bash scripts/run_all_linux.sh figures     # 只跑 archive/legacy_report_figure_kit（可追加 --only fig03 等参数）
 ```
 
 各阶段内容与默认训练配方（`hybrid` 架构，d_model 192、4 层、4 头，T=128）：
 
 - **train**：窗口长度重建 `long_rec_{64,128,256,512}`（150 epoch）、直接 1024 `long_rec_1024`（300 epoch）、渐进式 `long_prog_1024`（从 `long_rec_512/best_pitch.pt` 热启动 150 epoch，最终重建主模型）；生成模型 `long_gen_{64,128,256,512}`（mix/pw0，200 epoch）与 `long_gen_1024`（从 `long_rec_1024` 热启动 250 epoch，最终生成模型）。
 - **eval**：各长度评估、`runs/long_eval_final`（直接 1024 对照）、`runs/long_prog_1024_full`（渐进式主模型，fig03 主数据源）、10 首 1024 无条件生成、各长度生成、生成 vs 真实对比（`runs/long_compare{,_real2}`）、窗口长度汇总、重建三联图导出。
-- **export**：调用 `src/make_long_demo.py` 把 `runs/` / `artifacts/` 产物落到 `LONG_DEMO/` 对应位置。
-- **figures**：调用 `report-figure-kit/plot_report_figures.py --repo <仓库根>`，输出全部配图到 `<仓库根>/report_figures_out/`（缺数据的图单张 `[跳过]` 不影响其他图）。
+- **export**：调用 `src/make_long_demo.py` 把 `runs/` / `artifacts/` 产物落到 `demos/long_1024/` 对应位置。
+- **figures**：调用 `archive/legacy_report_figure_kit/plot_report_figures.py --repo <仓库根>`，输出全部配图到 `<仓库根>/archive/legacy_report_figures_out/`（缺数据的图单张 `[跳过]` 不影响其他图）。
 
 可选环境变量：`PY=` 指定 Python；`FORCE=1` 无视已存在的评估/汇总产物重跑（不重训）；`SKIP_SCALING=1` 让 `all` 跳过 scaling 阶段；`GPUS` / `EPOCHS` 透传给 `scaling_linux.sh`。长任务建议后台跑：
 
@@ -177,13 +191,13 @@ GPUS="0 1 2 3 4 5 6 7" bash scripts/scaling_linux.sh         # 并行跑 8 个 r
 nohup bash scripts/scaling_linux.sh > scaling.log 2>&1 < /dev/null &
 ```
 
-### 报告配图（report-figure-kit）
+### 报告配图（archive/legacy_report_figure_kit）
 
-`report-figure-kit/plot_report_figures.py` 只依赖 `numpy + matplotlib`，只读仓库产物、不加载模型不占 GPU；可单独运行：
+`archive/legacy_report_figure_kit/plot_report_figures.py` 只依赖 `numpy + matplotlib`，只读仓库产物、不加载模型不占 GPU；可单独运行：
 
 ```sh
-research/.venv/bin/python report-figure-kit/plot_report_figures.py --repo .            # 全部图
-research/.venv/bin/python report-figure-kit/plot_report_figures.py --only fig03,fig08  # 指定图
+research/.venv/bin/python archive/legacy_report_figure_kit/plot_report_figures.py --repo .            # 全部图
+research/.venv/bin/python archive/legacy_report_figure_kit/plot_report_figures.py --only fig03,fig08  # 指定图
 ```
 
-图与数据源对应：fig01 数据编码（`research/data/bimmuda_long_1024/`）；fig02 重建三联图（`LONG_DEMO/reconstruction/` 或 `artifacts/long_pack_prog`）；fig03 重建主结果（`runs/long_prog_1024_full/summary.csv`，缺省回退 `LONG_DEMO/metrics/summary.csv`）；fig04 结构差异（`LONG_DEMO/metrics/compare.json`）；fig05 10 首生成样本分布（`LONG_DEMO/metrics/long_per_sample.json`）；fig06 窗口长度对照（`LONG_DEMO/metrics/window_length_compare.json`）；fig07 训练/选模曲线（`research/runs/*/history.json`、`selection_*.json`）；fig08 scaling 曲线（`research/scaling/data_efficiency.csv`、`model_width.csv`，未产出时自动跳过）。中文乱码时自动寻找中文字体，找不到则整图改用英文标签。
+图与数据源对应：fig01 数据编码（`research/data/bimmuda_long_1024/`）；fig02 重建三联图（`demos/long_1024/reconstruction/` 或 `artifacts/long_pack_prog`）；fig03 重建主结果（`runs/long_prog_1024_full/summary.csv`，缺省回退 `demos/long_1024/metrics/summary.csv`）；fig04 结构差异（`demos/long_1024/metrics/compare.json`）；fig05 10 首生成样本分布（`demos/long_1024/metrics/long_per_sample.json`）；fig06 窗口长度对照（`demos/long_1024/metrics/window_length_compare.json`）；fig07 训练/选模曲线（`research/runs/*/history.json`、`selection_*.json`）；fig08 scaling 曲线（`research/scaling/data_efficiency.csv`、`model_width.csv`，未产出时自动跳过）。中文乱码时自动寻找中文字体，找不到则整图改用英文标签。

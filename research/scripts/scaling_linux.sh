@@ -5,7 +5,7 @@
 # 产出：
 #   research/scaling/data_efficiency.csv   （数据效率：用 12.5/25/50/100% 的训练曲目）
 #   research/scaling/model_width.csv       （模型规模：width = 96/128/192/256）
-#   report_figures_out/fig08_scaling.png   （若仓库根有 report-figure-kit/）
+#   archive/legacy_report_figures_out/fig08_scaling.png   （若仓库根有 archive/legacy_report_figure_kit/）
 #
 # 做法（不改任何训练代码）：
 #   1) src/scaling_data.py     从 data/bimmuda_long_1024 按「整首歌」抽训练子集
@@ -19,7 +19,7 @@
 #                                              与训练日志的 _fixed_losses 完全同口径）
 #                              val_pitch_10  = val 10% 遮盖音高起音准确率（one-shot，3 次重复，micro 汇总）
 #                              val_pitch_50 / test_pitch_10 同理
-#   4) src/scaling_collect.py  汇总成 report-figure-kit 表头完全一致的 CSV -> research/scaling/
+#   4) src/scaling_collect.py  汇总成 archive/legacy_report_figure_kit 表头完全一致的 CSV -> research/scaling/
 #
 # 训练预算（这次加大到收敛）：
 #   EPOCHS=400（默认）为「全量数据、width 扫描」的训练轮数；对应原项目 1024 直接模型
@@ -256,12 +256,12 @@ for d in sorted(Path("runs").glob("scale_*")):
 EOF
 
 step "4/4 生成 fig08"
-KIT="$REPO_ROOT/report-figure-kit/plot_report_figures.py"
+KIT="$REPO_ROOT/archive/legacy_report_figure_kit/plot_report_figures.py"
 if [ -f "$KIT" ]; then
   "$PY" "$KIT" --repo "$REPO_ROOT" --only fig08
-  echo "[完成] 图8 输出：$REPO_ROOT/report_figures_out/fig08_scaling.png"
+  echo "[完成] 图8 输出：$REPO_ROOT/archive/legacy_archive/legacy_report_figures_out/fig08_scaling.png"
 else
-  echo "[提醒] 未找到 $KIT；CSV 已写入 $PWD/scaling/，把 report-figure-kit/ 拷到 $REPO_ROOT 后跑 --only fig08"
+  echo "[提醒] 未找到 $KIT；CSV 已写入 $PWD/scaling/，把 archive/legacy_report_figure_kit/ 拷到 $REPO_ROOT 后跑 --only fig08"
 fi
 
 echo

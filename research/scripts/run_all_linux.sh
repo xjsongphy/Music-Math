@@ -2,7 +2,7 @@
 # ---------------------------------------------------------------------------
 # 《音乐与数学》选题 3「旋律的扰动与重建」Linux 一键运行脚本：
 #   环境检查 -> 原始数据/冻结数据集 -> 训练 -> 评估/生成/汇总/导出
-#   -> scaling 实验（图8）-> LONG_DEMO -> 报告配图
+#   -> scaling 实验（图8）-> demos/long_1024 -> 报告配图
 #
 # 用法（在任意目录；脚本会自动进入 research/）：
 #   bash research/scripts/run_all_linux.sh            # 全流程（已存在的产物自动跳过）
@@ -10,16 +10,16 @@
 #   bash research/scripts/run_all_linux.sh train      # 只训练缺失的 run
 #   bash research/scripts/run_all_linux.sh eval       # 只做评估/生成/汇总导出
 #   bash research/scripts/run_all_linux.sh scaling    # 只做 scaling 实验（产出 research/scaling/*.csv + 图8）
-#   bash research/scripts/run_all_linux.sh export     # 只重拼 LONG_DEMO
-#   bash research/scripts/run_all_linux.sh figures    # 只跑 report-figure-kit（可追加参数，如 --only fig03）
+#   bash research/scripts/run_all_linux.sh export     # 只重拼 demos/long_1024
+#   bash research/scripts/run_all_linux.sh figures    # 只跑 archive/legacy_report_figure_kit（可追加参数，如 --only fig03）
 #
 # 前置条件：
 #   cd research && uv sync          # research/.venv（torch cu126, Python 3.11）
 #   需要 NVIDIA GPU + CUDA。
-#   仓库根下需有 report-figure-kit/ 文件夹（仅 figures 阶段需要）。
+#   仓库根下需有 archive/legacy_report_figure_kit/ 文件夹（仅 figures 阶段需要）。
 #
 # 断点续跑：训练/评估/生成产物都以「关键输出文件是否已存在」判断，存在即跳过；
-#           不会删除已有 runs/ 或 LONG_DEMO（重拼 LONG_DEMO 前会自动备份）。
+#           不会删除已有 runs/ 或 demos/long_1024（重拼 demos/long_1024 前会自动备份）。
 #
 # 可选环境变量：
 #   PY=/path/to/python        指定 Python（默认 research/.venv/bin/python）
@@ -242,31 +242,31 @@ elif [ "$STAGE" = "all" ]; then
 fi
 
 # ===========================================================================
-# 5. 重拼 LONG_DEMO（把产物落到配图脚本读取的位置）
+# 5. 重拼 demos/long_1024（把产物落到配图脚本读取的位置）
 # ===========================================================================
 if [ "$STAGE" = "all" ] || [ "$STAGE" = "export" ]; then
-  step "5/6 重拼 LONG_DEMO"
+  step "5/6 重拼 demos/long_1024"
   need_demo=0
   for f in metrics/compare.json metrics/summary.csv metrics/long_per_sample.json \
            metrics/window_length_compare.json \
            reconstruction/test/level25/00/reference.png \
            reconstruction/test/level90/00/prediction.png \
            reconstruction/onerepublic/level25/00/reference.png; do
-    [ -f "$REPO_ROOT/LONG_DEMO/$f" ] || need_demo=1
+    [ -f "$REPO_ROOT/demos/long_1024/$f" ] || need_demo=1
   done
   if [ "$need_demo" = "0" ]; then
-    echo "[跳过] LONG_DEMO 关键文件已齐全"
+    echo "[跳过] demos/long_1024 关键文件已齐全"
   else
     [ -f runs/long_compare/compare.json ] || die "缺少 runs/long_compare/compare.json，请先完成 eval 阶段"
     [ -f runs/long_eval_final/summary.csv ] || die "缺少 runs/long_eval_final/summary.csv，请先完成 eval 阶段"
     [ -f artifacts/long_pack_prog/index.csv ] || die "缺少 artifacts/long_pack_prog/index.csv，请先完成 eval 阶段"
-    if [ -d "$REPO_ROOT/LONG_DEMO" ]; then
-      bak="$REPO_ROOT/LONG_DEMO.bak.$(date +%Y%m%d-%H%M%S)"
-      cp -a "$REPO_ROOT/LONG_DEMO" "$bak"
-      echo "[备份] 已备份旧 LONG_DEMO -> $bak"
+    if [ -d "$REPO_ROOT/demos/long_1024" ]; then
+      bak="$REPO_ROOT/demos/long_1024.bak.$(date +%Y%m%d-%H%M%S)"
+      cp -a "$REPO_ROOT/demos/long_1024" "$bak"
+      echo "[备份] 已备份旧 demos/long_1024 -> $bak"
     fi
     args=(--gen artifacts/long_gen_final --pack artifacts/long_pack_prog \
-          --data data/bimmuda_long_1024 --out "$REPO_ROOT/LONG_DEMO" \
+          --data data/bimmuda_long_1024 --out "$REPO_ROOT/demos/long_1024" \
           --n-gen 10 --n-real 3)
     if [ -f artifacts/hier_gen_sparse/generation.json ]; then
       args+=(--hier artifacts/hier_gen_sparse)
@@ -276,16 +276,16 @@ if [ "$STAGE" = "all" ] || [ "$STAGE" = "export" ]; then
 fi
 
 # ===========================================================================
-# 6. 报告配图（report-figure-kit）
+# 6. 报告配图（archive/legacy_report_figure_kit）
 # ===========================================================================
 if [ "$STAGE" = "all" ] || [ "$STAGE" = "figures" ]; then
   step "6/6 生成报告配图"
-  KIT="$REPO_ROOT/report-figure-kit/plot_report_figures.py"
+  KIT="$REPO_ROOT/archive/legacy_report_figure_kit/plot_report_figures.py"
   if [ ! -f "$KIT" ]; then
-    echo "[提醒] 未找到 $KIT；请把 report-figure-kit/ 文件夹拷到仓库根目录 $REPO_ROOT 下"
+    echo "[提醒] 未找到 $KIT；请把 archive/legacy_report_figure_kit/ 文件夹拷到仓库根目录 $REPO_ROOT 下"
   else
     "$PY" "$KIT" --repo "$REPO_ROOT" "$@"
-    echo "[完成] 配图输出目录：$REPO_ROOT/report_figures_out"
+    echo "[完成] 配图输出目录：$REPO_ROOT/archive/legacy_archive/legacy_report_figures_out"
   fi
 fi
 

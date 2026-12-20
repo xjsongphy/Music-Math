@@ -6,8 +6,8 @@
 >
 > **当前阶段（2026-12-11）：长序列生成，硬目标约 2 分钟 / 参考 1024 token。**
 > 需求台账：`research/REQUIREMENTS_LOG.md`（每条用户消息先记录后执行）。
-> **当前长序列演示入口：`LONG_DEMO/index.html`（1024 token ≈2 分钟，含纯生成、重建与自相似矩阵）。**
-> 短序列阶段演示：`FINAL_DEMO/index.html`。
+> **当前长序列演示入口：`demos/long_1024/index.html`（1024 token ≈2 分钟，含纯生成、重建与自相似矩阵）。**
+> 短序列阶段演示：`demos/short_64/index.html`。
 
 ---
 
@@ -90,7 +90,7 @@ Round-trip 精确（`reencode_equal=1.0`，无非法 HOLD）。
 - 单批过拟合仅 0.281 pitch → 不是过拟合，是优化/表示瓶颈。
 - 事件级表示低噪声无收益（greedy 0.273 vs 网格 0.263 @10%）。
 - 架构：Hybrid 最优，Transformer 8×256（test 10% .420）与 6×192（.431 val）在 1 SEM 内；TCN 略弱（.375）。
-- 生成专用模型（reweight=mix, pw0, hybrid, top-k 20/40）密度 1.17–1.18（真实 1.26）；试听包 `artifacts/gen_mix_k20`、`gen_mix_k40`。
+- 生成专用模型（reweight=mix, pw0, hybrid, top-k 20/40）密度 1.17–1.18（真实 1.26）；试听包 `archive/legacy_artifacts/gen_mix_k20`、`gen_mix_k40`。
 - 记忆检查：0 精确重复；interval/rhythm 6-gram NN=0.007，与留出真实 val→train 0.0071 同量级。
 
 ### 长序列阶段结果（2026-12-11）
@@ -131,14 +131,18 @@ $PY src/cli.py generate --data data/bimmuda_4_4 --model runs/<id> --out artifact
 ## 10. 仓库与文档地图
 - 训练记录规范：`research/LOGGING.md`（history.json 为唯一曲线来源；.log 去重清理）。
 - 用户消息要点：`research/REQUIREMENTS_LOG.md`（先记录再执行）。
-- **仓库根**：`Music&Math/`（唯一 `.git`）；`research/data`、`research/runs`、`FINAL_DEMO/generated|reconstruction|models` 为本地大文件，不入库。
+- **仓库根**：`Music&Math/`（唯一 `.git`）；`research/data`、`research/runs`、`demos/short_64/generated|reconstruction|models` 为本地大文件，不入库。
 - 旧嵌套仓库历史已打包到 `archive/research_history_2026-12-10.bundle`（备份，不参与日常 git）。
 - `AGENTS.md`（本文件，唯一入口）
 - `research/PROGRAM.md`（任务书原文）、`PROTOCOL.md`（冻结协议）、`HYPOTHESES.md`（假设树/决策）
 - `research/EXPERIMENTS.tsv`（实验台账）、`PROGRESS.md`（进展/恢复命令）、`TODO.md`
 - `research/ENVIRONMENT.md`、`USER_REQUIREMENTS.md`（附加要求逐条状态）
 - `research/REFERENCES.md`、`research/REVIEWS/`（文献/代码证据、独立审阅）
-- `research/data/`（BiMMuDa、论文 PDF/提取、不提交）、`research/runs/`（每 run 的 config/log/ckpt/指标）、`research/artifacts/`（试听包）
+- `research/data/`（BiMMuDa、论文 PDF/提取、不提交）、`research/runs/`（每 run 的 config/log/ckpt/指标）、`research/artifacts/`（本地中间试听包）
+- `docs/report/`（报告 `main.typ`/`main.pdf`、按章 `sections/`、配图 `figures/`、脚本 `scripts/` 与统一试听材料 `assets/`）
+- `docs/studies/`（`melody-structure/` 与 `noise-perturbation/` 协作研究材料）
+- `demos/`（`long_1024/`、`short_64/`、`diffusion_tutorial/`）
+- `archive/`（旧课程项目、`legacy_artifacts/`、旧 `legacy_report_figure_kit/` 与 `legacy_report_figures_out/`）
 
 ## 11. 已确认的失败/边界
 - Hooktheory 快照下载不完整（20MB 预期，gzip 损坏）；仅 BiMMuDa，不依赖 Hooktheory。
@@ -149,6 +153,6 @@ $PY src/cli.py generate --data data/bimmuda_4_4 --model runs/<id> --out artifact
 
 ## 12. 下一步（滚动）
 1. 完成 64/128/256/512 生成专用模型与 10 样本/长度的生成质量对照（进行中）。
-2. 把生成对照表/图并入 `LONG_DEMO` 与 `WINDOW_STUDY.md`，重建 demo 并做链接检查。
+2. 把生成对照表/图并入 `demos/long_1024` 与 `WINDOW_STUDY.md`，重建 demo 并做链接检查。
 3. 若仍有预算：给高密度生成做更系统的采样校准；否则冻结当前交付并提交。
 4. 每次实验更新 `EXPERIMENTS.tsv`、`PROGRESS.md`、`HYPOTHESES.md`；最终审计见 `FINAL_AUDIT_LONG.md`。

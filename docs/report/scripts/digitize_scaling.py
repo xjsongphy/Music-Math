@@ -1,7 +1,7 @@
 """Digitize the four panels of the server-generated scaling figure.
 
 The raw scaling CSVs were produced on the remote GPU server and are not part of
-the local snapshot.  This script reads `report_figures_out/fig08_scaling.png`
+the local snapshot.  This script reads `docs/report/data/source_fig08_scaling.png`
 and recovers the plotted y values from marker pixel positions and the known
 grid-line values.  Output: `docs/report/data/scaling_digitized.json`.
 """
@@ -15,7 +15,7 @@ from PIL import Image
 from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parents[3]
-IMG = ROOT / "report_figures_out" / "fig08_scaling.png"
+IMG = ROOT / "docs" / "report" / "data" / "source_fig08_scaling.png"
 OUT = ROOT / "docs" / "report" / "data" / "scaling_digitized.json"
 
 # panel: (x0, x1, y0, y1, top_grid_y, top_grid_value, px_per_tick, tick_value)

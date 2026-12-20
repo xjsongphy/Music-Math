@@ -7,7 +7,7 @@
 
 #figure(
   image("../figures/fig14_scaling.png", width: 100%),
-  caption: [长序列重建的 scaling 曲线。(a)(b) 数据效率：12.5%/25%/50%/100% 训练歌曲比例下的验证 token CE 与验证 10% 音高准确率；(c)(d) 模型宽度：717k/1.21M/2.59M/4.49M 参数下的验证 token CE 与 10% 音高准确率。原始 CSV 位于服务器；图中数值由仓库已有 `report_figures_out/fig08_scaling.png` 的像素坐标读取（保留三位小数）。],
+  caption: [长序列重建的 scaling 曲线。(a)(b) 数据效率：12.5%/25%/50%/100% 训练歌曲比例下的验证 token CE 与验证 10% 音高准确率；(c)(d) 模型宽度：717k/1.21M/2.59M/4.49M 参数下的验证 token CE 与 10% 音高准确率。原始 CSV 位于服务器；图中数值由仓库已有 `docs/report/data/source_fig08_scaling.png` 的像素坐标读取（保留三位小数）。],
 ) <fig:scaling>
 
 #figure(

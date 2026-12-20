@@ -21,7 +21,7 @@ def copy_triplet(src_dir: Path, dst_dir: Path, stem: str):
 
 def main():
     root = Path(__file__).resolve().parents[1]          # research/
-    out = Path(__file__).resolve().parents[2] / "FINAL_DEMO"
+    out = Path(__file__).resolve().parents[2] / "demos" / "short_64"
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -31,14 +31,14 @@ def main():
 
     gen_items = []
     sources = [("gen_mix_k20", "k20", list(range(10))), ("gen_mix_k40", "k40", [0, 1])]
-    per_sample = {name: json.loads((root.parent / "artifacts" / name / "per_sample.json").read_text(encoding="utf8"))
+    per_sample = {name: json.loads((root.parent / "archive" / "legacy_artifacts" / name / "per_sample.json").read_text(encoding="utf8"))
                   for name, _, _ in sources}
     idx = 0
     for name, tag, ids in sources:
         for k in ids:
             idx += 1
             dst = gen_dir / f"{idx:02d}_{tag}_{k:02d}"
-            copy_triplet(root.parent / "artifacts" / name / "audio" / f"{k:02d}", dst, "generated")
+            copy_triplet(root.parent / "archive" / "legacy_artifacts" / name / "audio" / f"{k:02d}", dst, "generated")
             row = per_sample[name][k]
             seed = f"run 2026 / sample {k}"
             gen_items.append(dict(
@@ -78,11 +78,11 @@ def main():
         if src.exists():
             shutil.copyfile(src, mod_dir / name)
     for name in ("RESULTS.md", "SEED_SUMMARY.md", "ABLATION.md"):
-        src = root.parent / "artifacts" / name
+        src = root.parent / "archive" / "legacy_artifacts" / name
         if src.exists():
             shutil.copyfile(src, met_dir / name)
     for name in ("gen_mix_k20", "gen_mix_k40"):
-        src = root.parent / "artifacts" / name / "generation.json"
+        src = root.parent / "archive" / "legacy_artifacts" / name / "generation.json"
         if src.exists():
             shutil.copyfile(src, met_dir / f"{name}_generation.json")
 
