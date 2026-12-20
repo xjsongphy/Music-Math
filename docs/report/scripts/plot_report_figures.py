@@ -71,7 +71,7 @@ plt.rcParams.update({
     "legend.columnspacing": 1.0,
     "figure.facecolor": "white",
     "axes.facecolor": "white",
-    "savefig.dpi": 300,
+    "savefig.dpi": 600,
     "savefig.bbox": "tight",
     "savefig.pad_inches": 0.03,
     "mathtext.fontset": "stix",
@@ -512,108 +512,120 @@ def fig01():
 # Fig 2: denoiser architecture
 # ---------------------------------------------------------------------------
 def fig02():
-    fig, ax = canvas(5.8, 3.4)
+    fig, ax = canvas(5.8, 6.1)
 
-    # ---------------- input: the token sequence as a column ----------------
+    # ================= left column: end-to-end tensor flow =================
     toks = [44, 0, 0, 1, 40, 0, 0, 39, 0, 0, 1, 1, 40, 0, 0, 0] * 4
     masked = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] * 4
     colors = tok_colors(toks, masked=masked)
-    n = 14
-    y0, y1 = 16.0, 56.0
+    n = 12
+    y0, y1 = 100.0, 118.0
     ch = (y1 - y0) / n
     for i in range(n):
-        ax.add_patch(Rectangle((5.0, y0 + i * ch + 0.16), 6.0, ch - 0.32,
-                               facecolor=colors[i * 4], edgecolor="none", zorder=3))
-    ax.add_patch(Rectangle((5.0, y0), 6.0, y1 - y0, facecolor="none", edgecolor=PB_LINE,
+        ax.add_patch(Rectangle((6.0, y0 + i * ch + 0.16), 6.0, ch - 0.32,
+                               facecolor=colors[i * 5], edgecolor="none", zorder=3))
+    ax.add_patch(Rectangle((6.0, y0), 6.0, y1 - y0, facecolor="none", edgecolor=PB_LINE,
                            linewidth=0.6, zorder=4))
-    ptext(ax, 8.0, 59.5, r"$x_t$", size=7.0)
-    ptext(ax, 8.0, 11.5, "$L$ tokens", size=5.6, color=PB_GRAY)
+    ptext(ax, 9.0, 120.5, r"$x_t$", size=7.0)
+    ptext(ax, 9.0, 97.0, "$L$ tokens", size=5.4, color=PB_GRAY)
 
-    # ---------------- embeddings -------------------------------------------
-    for k, lab in enumerate(["token", "position", "bar phase", "step $t$"]):
-        pbox(ax, 16.0, 42.0 - k * 6.6, 10.0, 5.2, lab,
-             fc=PB_COND if k == 3 else PB_NEUTRAL, size=5.0, lw=0.45)
-    ax.plot([27.2, 27.2], [45.0, 25.0], color=PB_LINE, lw=0.5, zorder=3)
-    for k in range(4):
-        ax.plot([26.0, 27.2], [44.6 - k * 6.6, 44.6 - k * 6.6], color=PB_LINE, lw=0.5, zorder=3)
-    op(ax, 29.4, 35.0, r=1.5)
-    parrow(ax, (27.2, 35.0), (27.9, 35.0), lw=0.5, ms=4.0)
-    parrow(ax, (30.9, 35.0), (33.0, 35.0), lw=0.55, ms=4.6)
+    parrow(ax, (12.0, 109.0), (15.0, 109.0), lw=0.6, ms=5.0)
+    pbox(ax, 15.0, 100.0, 18.0, 12.0, "embeddings", "L \u00d7 192", fc=PB_EMB, size=6.0)
+    parrow(ax, (24.0, 100.0), (24.0, 95.0), lw=0.6, ms=5.0)
+    pbox(ax, 15.0, 72.0, 18.0, 22.0, "", fc=PB_FFN, ec=PB_LINE, lw=0.6, r=0.8)
+    ptext(ax, 24.0, 89.4, "Hybrid denoiser", size=5.6, weight="bold")
+    ptext(ax, 24.0, 85.8, r"$f_\theta(x_t, t)$", size=5.2, color=PB_GRAY)
+    pbox(ax, 17.5, 80.4, 13.0, 4.2, "conv \u00d7 3", fc="white", ec=PB_LINE, lw=0.45, size=4.8)
+    pbox(ax, 17.5, 74.8, 13.0, 4.2, "Transformer \u00d7 4", fc="white", ec=PB_LINE, lw=0.45, size=4.4)
+    parrow(ax, (24.0, 72.0), (24.0, 67.0), lw=0.6, ms=5.0)
+    pbox(ax, 15.0, 55.0, 18.0, 11.0, "output head", "L \u00d7 89", fc=PB_OUT, size=6.0)
+    parrow(ax, (24.0, 55.0), (24.0, 50.0), lw=0.6, ms=5.0)
 
-    # hidden state as a matrix
-    for r in range(16):
-        for c in range(6):
-            v = 0.20 + 0.55 * ((np.sin(0.8 * c + 0.7 * r) + 1) / 2)
-            ax.add_patch(Rectangle((33.0 + c * 1.85, 16.0 + r * 2.5), 1.75, 2.4,
-                                   facecolor=PB_ONSET, alpha=float(v), edgecolor="none", zorder=3))
-    ax.add_patch(Rectangle((33.0, 16.0), 11.1, 40.0, facecolor="none", edgecolor=PB_LINE,
-                           linewidth=0.6, zorder=4))
-    ptext(ax, 38.5, 11.5, r"$L \times 192$", size=5.8, color=PB_GRAY)
-    parrow(ax, (44.2, 36.0), (48.0, 36.0), lw=0.6, ms=5.0)
-
-    # ---------------- denoiser ---------------------------------------------
-    pbox(ax, 48.0, 8.0, 30.0, 52.0, "", fc="white", ec=PB_GRAY, lw=0.6, r=1.2, ls=(0, (3.2, 2.0)))
-    ptext(ax, 63.0, 55.0, "Hybrid denoiser", size=6.6, weight="bold")
-    ptext(ax, 63.0, 51.0, r"$f_\theta(x_t, t)$, 2.59M parameters", size=5.6, color=PB_GRAY)
-
-    pbox(ax, 51.0, 33.0, 24.0, 14.0, "", fc=PB_FFN, ec=PB_LINE, lw=0.55, r=0.6)
-    ptext(ax, 63.0, 44.0, "Conv1d $\\times$ 3", size=5.8, weight="bold")
-    ptext(ax, 63.0, 40.8, "k = 3, d = 1 / 2 / 4", size=5.2, color=PB_GRAY)
-    kx = [55.0, 59.0, 63.0, 67.0, 71.0]
-    for i, xx in enumerate(kx):
-        act = i in (1, 2, 3)
-        ax.add_patch(Rectangle((xx - 1.0, 35.4), 2.0, 2.0,
-                               facecolor=PB_ONSET if act else "white",
-                               edgecolor=PB_ONSET, linewidth=0.5, zorder=4))
-    for i in (0, 4):
-        ax.add_patch(FancyArrowPatch((kx[2], 37.4), (kx[i], 37.4), arrowstyle="-",
-                                     connectionstyle="arc3,rad=-0.45", color=PB_ONSET,
-                                     lw=0.45, zorder=3))
-    ax.plot([kx[1], kx[2]], [37.4, 37.4], color=PB_ONSET, lw=0.45, zorder=3)
-
-    pbox(ax, 51.0, 12.0, 24.0, 17.0, "", fc=PB_ATT, ec=PB_LINE, lw=0.55, r=0.6)
-    ptext(ax, 63.0, 26.0, "Transformer $\\times$ 4", size=5.8, weight="bold")
-    nn = 7
-    ii, jj = np.meshgrid(np.arange(nn), np.arange(nn), indexing="ij")
-    M = np.exp(-((ii - jj) ** 2) / 3.0)
-    ax.imshow(M, extent=(55.0, 71.0, 14.5, 23.0), origin="lower", cmap="Blues",
-              vmin=0, vmax=1, aspect="auto", zorder=3)
-    ax.add_patch(Rectangle((55.0, 14.5), 16.0, 8.5, facecolor="none", edgecolor=PB_LINE,
-                           linewidth=0.4, zorder=4))
-    parrow(ax, (63.0, 33.0), (63.0, 29.2), lw=0.55, ms=4.6)
-
-    # conditioning on the diffusion step
-    pbox(ax, 80.0, 41.0, 7.0, 6.0, "$t$", fc=PB_COND, ec=PB_LINE, lw=0.5, size=6.0)
-    parrow(ax, (80.0, 44.0), (75.2, 44.0), color="#8B5FBF", lw=0.6, ms=4.8)
-    ptext(ax, 83.5, 49.5, r"$\gamma, \beta$", size=5.2, color="#8B5FBF")
-
-    parrow(ax, (78.0, 36.0), (87.0, 36.0), lw=0.6, ms=5.0)
-
-    # ---------------- output distribution ----------------------------------
+    # per-position distribution
     rng = np.random.default_rng(3)
-    for r in range(8):
-        yy = 18.0 + r * 4.9
-        vals = rng.dirichlet(np.ones(8))
-        vals[int(rng.integers(0, 8))] += 0.4
+    for r in range(5):
+        yy = 34.8 + r * 2.7
+        vals = rng.dirichlet(np.ones(7))
+        vals[int(rng.integers(0, 7))] += 0.45
         vals = vals / vals.max()
-        for c in range(8):
-            ax.add_patch(Rectangle((88.5 + c * 1.75, yy), 1.4, vals[c] * 3.8,
-                                   facecolor=PB_ONSET if vals[c] > 0.8 else PB_HOLD,
+        for c in range(7):
+            ax.add_patch(Rectangle((15.6 + c * 1.95, yy), 1.75, 2.35,
+                                   facecolor=PB_ONSET, alpha=0.12 + 0.85 * vals[c],
                                    edgecolor="none", zorder=3))
-    ptext(ax, 95.0, 59.5, r"$\hat p_\theta(x_0\,|\,x_t)$", size=6.4)
-    ptext(ax, 95.0, 11.5, "$L \\times 89$", size=5.8, color=PB_GRAY)
-    parrow(ax, (103.0, 36.0), (105.4, 36.0), lw=0.6, ms=5.0)
+    ax.add_patch(Rectangle((15.6, 34.8), 7 * 1.95 - 0.2, 5 * 2.7 - 0.35,
+                           facecolor="none", edgecolor=PB_HAIR, lw=0.4, zorder=4))
+    ptext(ax, 24.0, 31.0, r"$\hat p_\theta(x_0\,|\,x_t)$", size=5.6)
+    parrow(ax, (24.0, 28.0), (24.0, 24.0), lw=0.6, ms=5.0)
 
     for i in range(n):
-        ax.add_patch(Rectangle((105.6, y0 + i * ch + 0.16), 6.0, ch - 0.32,
-                               facecolor=colors[i * 4], edgecolor="none", zorder=3))
-    ax.add_patch(Rectangle((105.6, y0), 6.0, y1 - y0, facecolor="none", edgecolor=PB_LINE,
+        ax.add_patch(Rectangle((21.0, 6.0 + i * ch + 0.16), 6.0, ch - 0.32,
+                               facecolor=colors[i * 5], edgecolor="none", zorder=3))
+    ax.add_patch(Rectangle((21.0, 6.0), 6.0, y1 - y0, facecolor="none", edgecolor=PB_LINE,
                            linewidth=0.6, zorder=4))
-    ptext(ax, 108.6, 59.5, r"$\hat x_0$", size=7.0)
-    ptext(ax, 108.6, 11.5, "$L$ tokens", size=5.6, color=PB_GRAY)
+    ptext(ax, 24.0, 3.0, r"$\hat x_0$", size=7.0)
 
-    legend_row(ax, 6.0, 3.0, [("arrow", "forward pass"), ("plus", "sum / residual add"),
-                              ("cond", "diffusion-step conditioning")], size=5.6, dx=34.0)
+    # zoom lines from the modules to their expanded panels
+    for (y1_, y2_) in [(106.0, 104.0), (88.0, 66.0), (76.0, 26.0)]:
+        ax.plot([33.0, 37.0], [y1_, y2_], color=PB_GRAY, lw=0.5, ls=(0, (2.2, 1.6)), zorder=2)
+
+    # ================= right column: expanded modules =====================
+    # ---- P1 embeddings ----
+    pbox(ax, 37.0, 86.0, 76.0, 32.0, "", fc="white", ec=PB_HAIR, lw=0.6, r=1.0)
+    ptext(ax, 40.0, 114.0, "embeddings: four tables, summed per position", size=6.0,
+          weight="bold", ha="left")
+    tables = [("token", "89 \u00d7 192"), ("position", "1024 \u00d7 192"),
+              ("bar phase", "16 \u00d7 192"), ("step $t$", "129 \u00d7 192")]
+    for k, (name, shape) in enumerate(tables):
+        x = 40.0 + k * 14.0
+        pbox(ax, x, 96.0, 12.0, 11.0, name, shape,
+             fc=PB_COND if k == 3 else PB_NEUTRAL, size=5.4, lw=0.5)
+        ax.plot([x + 6.0, x + 6.0], [96.0, 93.4], color=PB_LINE, lw=0.5, zorder=3)
+    ax.plot([46.0, 94.0], [93.4, 93.4], color=PB_LINE, lw=0.5, zorder=3)
+    parrow(ax, (94.0, 93.4), (96.6, 93.4), lw=0.55, ms=4.4)
+    op(ax, 98.2, 93.4, r=1.5)
+    parrow(ax, (99.7, 93.4), (102.0, 93.4), lw=0.55, ms=4.4)
+    ptext(ax, 106.5, 93.4, r"$L \times 192$", size=5.6, color=PB_GRAY)
+
+    # ---- P2 residual conv block ----
+    pbox(ax, 37.0, 46.0, 76.0, 36.0, "", fc="white", ec=PB_HAIR, lw=0.6, r=1.0)
+    ptext(ax, 40.0, 78.0, "residual dilated conv block  \u00d7 3", size=6.0,
+          weight="bold", ha="left")
+    pbox(ax, 42.0, 58.0, 20.0, 11.0, "Conv1d", "k = 3, d = 1/2/4", fc=PB_FFN, size=5.4)
+    parrow(ax, (62.0, 63.5), (65.0, 63.5), lw=0.55, ms=4.6)
+    pbox(ax, 65.0, 58.0, 16.0, 11.0, "FiLM", r"$\gamma(t), \beta(t)$", fc=PB_COND, size=5.4)
+    parrow(ax, (81.0, 63.5), (84.0, 63.5), lw=0.55, ms=4.6)
+    pbox(ax, 84.0, 58.0, 18.0, 11.0, "GELU", "+ LayerNorm", fc=PB_NORM, size=5.4)
+    parrow(ax, (102.0, 63.5), (104.6, 63.5), lw=0.55, ms=4.6)
+    op(ax, 106.2, 63.5, r=1.5)
+    parrow(ax, (37.4, 63.5), (42.0, 63.5), lw=0.55, ms=4.6)
+    ax.plot([39.5, 39.5, 106.2], [63.5, 52.5, 52.5], color=PB_LINE, lw=0.55, zorder=3)
+    ax.plot([106.2, 106.2], [52.5, 62.0], color=PB_LINE, lw=0.55, zorder=3)
+    parrow(ax, (107.7, 63.5), (110.4, 63.5), lw=0.55, ms=4.6)
+
+    # ---- P3 transformer layer ----
+    pbox(ax, 37.0, 4.0, 76.0, 38.0, "", fc="white", ec=PB_HAIR, lw=0.6, r=1.0)
+    ptext(ax, 40.0, 38.0, "Transformer layer  \u00d7 4  (pre-norm)", size=6.0,
+          weight="bold", ha="left")
+    parrow(ax, (37.4, 17.0), (40.0, 17.0), lw=0.55, ms=4.4)
+    pbox(ax, 40.0, 12.0, 15.0, 10.0, "MHSA", "4 heads", fc=PB_ATT, size=5.4)
+    parrow(ax, (55.0, 17.0), (56.6, 17.0), lw=0.55, ms=4.4)
+    op(ax, 58.2, 17.0, r=1.4)
+    parrow(ax, (59.8, 17.0), (61.4, 17.0), lw=0.55, ms=4.4)
+    pbox(ax, 61.4, 12.0, 13.6, 10.0, "Add & Norm", fc=PB_NORM, size=5.2)
+    parrow(ax, (75.0, 17.0), (77.4, 17.0), lw=0.55, ms=4.4)
+    pbox(ax, 77.4, 12.0, 16.0, 10.0, "FFN", "192 \u2192 768 \u2192 192", fc=PB_FFN, size=5.4)
+    parrow(ax, (93.4, 17.0), (95.0, 17.0), lw=0.55, ms=4.4)
+    op(ax, 96.6, 17.0, r=1.4)
+    parrow(ax, (98.2, 17.0), (99.8, 17.0), lw=0.55, ms=4.4)
+    pbox(ax, 99.8, 12.0, 12.0, 10.0, "Add & Norm", fc=PB_NORM, size=4.9)
+    ax.plot([38.6, 38.6, 58.2], [17.0, 27.0, 27.0], color=PB_LINE, lw=0.55, zorder=3)
+    ax.plot([58.2, 58.2], [27.0, 18.4], color=PB_LINE, lw=0.55, zorder=3)
+    ax.plot([76.2, 76.2, 96.6], [17.0, 29.0, 29.0], color=PB_LINE, lw=0.55, zorder=3)
+    ax.plot([96.6, 96.6], [29.0, 18.4], color=PB_LINE, lw=0.55, zorder=3)
+    parrow(ax, (111.8, 17.0), (113.0, 17.0), lw=0.55, ms=4.4)
+
+    legend_row(ax, 4.0, 1.4, [("arrow", "forward pass"), ("plus", "residual add")],
+               size=5.4, dx=26.0)
     save(fig, "fig02_architecture.png")
 
 
