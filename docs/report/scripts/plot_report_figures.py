@@ -221,27 +221,32 @@ def load_summary(path):
 
 
 # ---------------------------------------------------------------------------
-# Conference-style diagram kit
-# Figures are authored at print size: 1 data unit = 0.05 in on both axes, so a
-# 6.2 pt label here is printed at 6.2 pt in the report.  Palette: one accent
-# (blue), one warm accent (amber), neutral greys; strokes stay in 0.4-0.7 pt.
+# Paper-figure kit (NeurIPS/ICML/CVPR conventions)
+#   * thin dark outlines + pastel fills, one hue per module role
+#   * tensor shapes written inside the boxes
+#   * operator circles, curved residual bypasses, "x N" repeat markers
+#   * dashed zoom lines, and a legend that defines the line semantics
+# Units: 1 unit = 0.05 in on both axes (figures are authored at print size).
 # ---------------------------------------------------------------------------
 UNIT = 0.05
 
-INK = "#16202B"
-SUB = "#4A5768"
-FAINT = "#7B8794"
-HAIR = "#C3CCD6"
-RULE = "#8A97A6"
-TINT = "#F4F7FA"
-BLUE_T = "#EAF2F9"
-BLUE_L = "#B9D2E8"
-AMBER = "#B45309"
-AMBER_T = "#FBF3E4"
-TEAL = "#0F766E"
-TEAL_T = "#EDF7F5"
-GRAY_T = "#EEF1F4"
-MASKC = "#AEB9C4"
+PB_INK = "#16181D"
+PB_LINE = "#2E3440"
+PB_GRAY = "#6B7280"
+PB_HAIR = "#C8CFD8"
+
+PB_MASK = "#C9D1DA"      # masked / unknown cell
+PB_ONSET = "#2F4E79"     # pitch onset
+PB_HOLD = "#8FB0D6"      # sustain
+PB_REST = "#F2F5F8"      # rest
+
+PB_EMB = "#F7DDE1"       # embeddings / input
+PB_ATT = "#F8DDB5"       # attention
+PB_FFN = "#CFE4F6"       # feed-forward / convolution
+PB_NORM = "#FBF1C8"      # norm / add
+PB_OUT = "#D5EBDB"       # output head
+PB_NEUTRAL = "#F3F5F8"
+PB_COND = "#E7DDF3"      # conditioning (diffusion step)
 
 
 def canvas(w_in, h_in):
@@ -253,82 +258,85 @@ def canvas(w_in, h_in):
     return fig, ax
 
 
-def box(ax, x, y, w, h, fc="white", ec=HAIR, lw=0.55, r=1.0, z=2, ls="-"):
+def pbox(ax, x, y, w, h, label, shape=None, fc=PB_NEUTRAL, ec=PB_LINE, lw=0.6, r=0.6,
+         size=6.0, weight="normal", color=PB_INK, z=3, tsize=None):
     ax.add_patch(FancyBboxPatch((x, y), w, h,
                                 boxstyle=f"round,pad=0,rounding_size={r}",
-                                linewidth=lw, edgecolor=ec, facecolor=fc,
-                                linestyle=ls, zorder=z))
+                                linewidth=lw, edgecolor=ec, facecolor=fc, zorder=z))
+    if shape:
+        ax.text(x + w / 2, y + h * 0.64, label, fontsize=size, color=color, ha="center",
+                va="center", fontweight=weight, zorder=z + 2)
+        ax.text(x + w / 2, y + h * 0.30, shape, fontsize=tsize or size - 0.6, color=PB_GRAY,
+                ha="center", va="center", zorder=z + 2)
+    else:
+        ax.text(x + w / 2, y + h / 2, label, fontsize=size, color=color, ha="center",
+                va="center", fontweight=weight, zorder=z + 2)
 
 
-def txt(ax, x, y, s, size=6.2, color=INK, weight="normal", ha="center", va="center",
-        z=6, ls=1.25, style="normal"):
+def ptext(ax, x, y, s, size=6.0, color=PB_INK, weight="normal", ha="center", va="center",
+          z=6, style="normal"):
     ax.text(x, y, s, fontsize=size, color=color, fontweight=weight, ha=ha, va=va,
-            linespacing=ls, zorder=z, fontstyle=style)
+            zorder=z, fontstyle=style)
 
 
-def arrow(ax, p1, p2, color=SUB, lw=0.6, ms=5.0, rad=0.0, ls="-", z=3):
+def op(ax, x, y, sym="+", r=1.5, lw=0.6, z=5):
+    ax.add_patch(Circle((x, y), r, facecolor="white", edgecolor=PB_LINE, linewidth=lw, zorder=z))
+    ax.text(x, y, sym, fontsize=6.6, color=PB_INK, ha="center", va="center", zorder=z + 1)
+
+
+def parrow(ax, p1, p2, color=PB_LINE, lw=0.6, ms=5.0, rad=0.0, ls="-", z=3):
     ax.add_patch(FancyArrowPatch(p1, p2, arrowstyle="-|>", mutation_scale=ms,
-                                 color=color, linewidth=lw, linestyle=ls,
-                                 shrinkA=0, shrinkB=0,
+                                 color=color, linewidth=lw, linestyle=ls, shrinkA=0, shrinkB=0,
                                  connectionstyle=f"arc3,rad={rad}", zorder=z))
 
 
-def elbow(ax, pts, color=SUB, lw=0.6, ms=5.0, z=3):
+def ppoly(ax, pts, color=PB_LINE, lw=0.6, ms=5.0, ls="-", z=3):
     ax.plot([p[0] for p in pts[:-1]], [p[1] for p in pts[:-1]], color=color, lw=lw,
-            solid_capstyle="butt", zorder=z)
-    arrow(ax, pts[-2], pts[-1], color=color, lw=lw, ms=ms, z=z)
+            linestyle=ls, solid_joinstyle="round", solid_capstyle="round", zorder=z)
+    parrow(ax, pts[-2], pts[-1], color=color, lw=lw, ms=ms, z=z)
 
 
-def token_strip(ax, x, y, w, h, tokens, masked=None, show=False, fs=5.2,
-                edge="#D3DBE3", lw=0.3, z=4):
-    n = len(tokens)
+def tgrid(ax, x, y, w, h, colors, gap=0.14, z=4):
+    n = len(colors)
     cw = w / n
-    for i, tk in enumerate(tokens):
-        tk = int(tk)
-        if (masked is not None and masked[i]) or tk == MASK:
-            fc, tc = MASKC, "#35424F"
-        elif tk >= PITCH_BASE:
-            fc, tc = BLUE, "white"
-        elif tk == HOLD:
-            fc, tc = BLUE_T, "#2F4A63"
-        elif tk == REST:
-            fc, tc = "white", FAINT
+    for i, c in enumerate(colors):
+        ax.add_patch(Rectangle((x + i * cw + gap / 2, y + gap / 2), cw - gap, h - gap,
+                               facecolor=c, edgecolor="none", zorder=z))
+
+
+def tok_colors(tokens, masked=None):
+    out = []
+    for i, t in enumerate(tokens):
+        t = int(t)
+        if (masked is not None and masked[i]) or t == MASK:
+            out.append(PB_MASK)
+        elif t >= PITCH_BASE:
+            out.append(PB_ONSET)
+        elif t == HOLD:
+            out.append(PB_HOLD)
+        elif t == REST:
+            out.append(PB_REST)
         else:
-            fc, tc = GRAY_T, SUB
-        ax.add_patch(Rectangle((x + i * cw, y), cw, h, facecolor=fc,
-                               edgecolor=edge, linewidth=lw, zorder=z))
-        if show:
-            ax.text(x + (i + 0.5) * cw, y + h / 2, str(tk), ha="center", va="center",
-                    fontsize=fs, color=tc, zorder=z + 1)
+            out.append(PB_NEUTRAL)
+    return out
 
 
-def matrix_glyph(ax, x, y, w, h, color, rows=3, cols=8, seed=0, z=3):
-    cw, ch = w / cols, h / rows
-    for r in range(rows):
-        for c in range(cols):
-            v = 0.22 + 0.68 * ((np.sin(0.9 * c + 1.3 * r + seed) + 1) / 2)
-            ax.add_patch(Rectangle((x + c * cw, y + r * ch), cw, ch, facecolor=color,
-                                   alpha=float(v), edgecolor="none", zorder=z))
-    ax.add_patch(Rectangle((x, y), w, h, facecolor="none", edgecolor=HAIR,
-                           linewidth=0.35, zorder=z + 1))
+def legend_row(ax, x, y, items, size=5.6, dx=26.0):
+    """items: list of (kind, label) with kind in {arrow, dashed, plus, box}."""
+    for k, (kind, label) in enumerate(items):
+        cx = x + k * dx
+        if kind == "arrow":
+            parrow(ax, (cx, y), (cx + 5.0, y), lw=0.6, ms=4.6)
+        elif kind == "dashed":
+            ax.plot([cx, cx + 5.0], [y, y], color=PB_GRAY, lw=0.6, ls=(0, (2.2, 1.6)), zorder=3)
+        elif kind == "plus":
+            op(ax, cx + 2.5, y, r=1.3)
+        elif kind == "cond":
+            ax.plot([cx, cx + 5.0], [y, y], color="#8B5FBF", lw=0.6, ls=(0, (3, 1.4)), zorder=3)
+        ptext(ax, cx + 6.6, y, label, size=size, color=PB_GRAY, ha="left")
 
 
-def conv_glyph(ax, x, y, w, h, d, n=11, color=BLUE, z=4):
-    """Dilated 1-D convolution: one output node reads inputs at -d, 0, +d."""
-    xs = [x + i * w / (n - 1) for i in range(n)]
-    mid = n // 2
-    xo, yo = xs[mid], y + h
-    for i, xi in enumerate(xs):
-        act = abs(i - mid) == d or i == mid
-        ax.add_patch(Circle((xi, y), 0.55, facecolor=color if act else "white",
-                            edgecolor=color, linewidth=0.45, zorder=z))
-    ax.add_patch(Circle((xo, yo), 0.65, facecolor="white", edgecolor=color,
-                        linewidth=0.55, zorder=z))
-    for i in (mid - d, mid, mid + d):
-        ax.plot([xs[i], xo], [y + 0.55, yo - 0.65], color=color, lw=0.45, zorder=z - 1)
-
-
-def roll_glyph(ax, x, y, w, h, notes, color=BLUE, z=3):
+def roll_glyph(ax, x, y, w, h, notes, color=PB_ONSET, z=3):
     ymin = min(p for _, _, p in notes) - 1
     ymax = max(p for _, _, p in notes) + 1
     for s, d, p in notes:
@@ -338,85 +346,65 @@ def roll_glyph(ax, x, y, w, h, notes, color=BLUE, z=3):
                                facecolor=color, edgecolor="none", zorder=z))
 
 
-def fact_list(ax, x, y, items, size=6.0, color=SUB, dy=4.2):
-    for k, s in enumerate(items):
-        txt(ax, x, y - k * dy, s, size=size, color=color, ha="left")
-
-
 # ---------------------------------------------------------------------------
 # Fig 0: data processing pipeline
 # ---------------------------------------------------------------------------
 def fig00_pipeline():
-    fig, ax = canvas(5.8, 2.95)
-    cw, gap, x0 = 25.0, 4.0, 2.0
-    y0, y1 = 2.0, 56.0
-    xs = [x0 + i * (cw + gap) for i in range(4)]
-    stages = [
-        ("Raw MIDI", BLUE, BLUE_T, "1,004 sections"),
-        ("Filter & quantize", TEAL, TEAL_T, "16th-note events"),
-        ("Tokenize", BLUE, BLUE_T, "89 tokens"),
-        ("Window & split", AMBER, AMBER_T, "484 / 59 / 49 / 5"),
+    fig, ax = canvas(5.8, 3.05)
+    W = 5.8 / UNIT
+
+    regions = [
+        (2.0, "MIDI space", PB_EMB, 0.0),
+        (41.0, "16th-note grid", PB_FFN, 0.0),
+        (80.0, "token dataset", PB_OUT, 0.0),
     ]
-    facts = [
-        ["BiMMuDa lead melody", "one voice, no chords", "1,004 of 1,153 in 4/4"],
-        ["4/4 only, \u2265 4 notes", "merge gaps < 1/16", "4 grid cells per beat"],
-        ["0 HOLD, 1 REST", "2 PAD, 3 MASK", "4\u201388 = MIDI 24\u2013108"],
-        ["L = 64, 128, \u2026, 1024", "stride = L / 2", "artist-disjoint split"],
-    ]
+    for x, title, fc, _ in regions:
+        pbox(ax, x, 18.0, 34.0, 38.0, "", fc="white", ec=PB_HAIR, lw=0.6, r=1.0)
+        ax.add_patch(FancyBboxPatch((x, 50.0), 34.0, 6.0,
+                                    boxstyle="round,pad=0,rounding_size=1.0",
+                                    facecolor=fc, edgecolor=PB_HAIR, linewidth=0.6, zorder=3))
+        ptext(ax, x + 17.0, 53.0, title, size=6.2, weight="bold")
 
-    for i, (x, (title, acc, tint, chip)) in enumerate(zip(xs, stages)):
-        box(ax, x, y0, cw, y1 - y0, fc="white", ec=HAIR, lw=0.55, r=1.2)
-        ax.add_patch(Circle((x + 2.9, y1 - 4.4), 1.6, facecolor="white",
-                            edgecolor=RULE, linewidth=0.5, zorder=4))
-        txt(ax, x + 2.9, y1 - 4.4, str(i + 1), size=5.8, color=SUB, weight="bold")
-        txt(ax, x + 5.4, y1 - 4.4, title, size=6.5, weight="bold", ha="left")
-        ax.plot([x + 1.8, x + cw - 1.8], [y1 - 8.2, y1 - 8.2], color=HAIR, lw=0.45, zorder=3)
-        fact_list(ax, x + 1.9, 23.0, facts[i], size=5.6)
-        box(ax, x + 1.6, y0 + 2.0, cw - 3.2, 6.2, fc=tint, ec="none", lw=0, r=0.8, z=3)
-        txt(ax, x + cw / 2, y0 + 5.1, chip, size=5.7, color=acc, weight="bold")
-        if i < 3:
-            arrow(ax, (x + cw + 0.7, 29.0), (xs[i + 1] - 0.7, 29.0), color=SUB, lw=0.6, ms=5.0)
+    # region 1: raw MIDI
+    x = 2.0
+    roll_glyph(ax, x + 3.0, 30.0, 28.0, 14.0,
+               [(0, 2, 64), (2, 1, 60), (3, 3, 59), (7, 2, 62), (9, 1, 57), (10, 4, 60)],
+               color=PB_ONSET)
+    pbox(ax, x + 3.0, 21.0, 28.0, 7.0, "BiMMuDa lead melody", "1,153 IDs, 1,004 in 4/4",
+         fc=PB_NEUTRAL, size=6.0)
 
-    # stage 1: raw melody
-    x = xs[0]
-    roll_glyph(ax, x + 2.4, 29.0, 20.0, 15.0,
-               [(0, 2, 64), (2, 1, 60), (3, 3, 59), (7, 2, 62), (9, 1, 57), (10, 4, 60)])
-    ax.plot([x + 2.4, x + 22.4], [28.2, 28.2], color=RULE, lw=0.45, zorder=2)
-    arrow(ax, (x + 21.0, 28.2), (x + 22.6, 28.2), color=RULE, lw=0.45, ms=4.0, z=2)
-    txt(ax, x + 2.4, 26.4, "time", size=5.4, color=FAINT, ha="left")
-
-    # stage 2: quantisation
-    x = xs[1]
-    ax.plot([x + 2.4, x + 9.2], [40.5, 40.5], color=TEAL, lw=1.6, solid_capstyle="butt", zorder=4)
-    ax.plot([x + 10.2, x + 22.0], [40.5, 40.5], color=TEAL, lw=1.6, solid_capstyle="butt", zorder=4)
-    ax.plot([x + 9.2, x + 10.2], [40.5, 40.5], color=AMBER, lw=0.6, ls=(0, (1.6, 1.4)), zorder=5)
-    txt(ax, x + 9.7, 43.2, "gap", size=5.4, color=AMBER)
+    # region 2: grid
+    x = 41.0
     for g in range(17):
-        xx = x + 2.4 + g * 1.225
-        ax.plot([xx, xx], [30.5, 33.0 if g % 4 == 0 else 31.8], color=SUB, lw=0.45, zorder=3)
-    ax.plot([x + 2.4, x + 22.0], [30.5, 30.5], color=RULE, lw=0.45, zorder=2)
-    txt(ax, x + 2.4, 27.2, "16th grid", size=5.4, color=FAINT, ha="left")
+        xx = x + 3.0 + g * 1.75
+        ax.plot([xx, xx], [30.0, 33.5 if g % 4 == 0 else 31.8], color=PB_GRAY, lw=0.5, zorder=3)
+    ax.plot([x + 3.0, x + 31.0], [30.0, 30.0], color=PB_GRAY, lw=0.5, zorder=3)
+    for s, d, p in [(0, 2, 64), (3, 1, 60), (4, 3, 59), (8, 2, 62), (11, 1, 57), (12, 3, 60)]:
+        yy = 36.0 + (p - 56) / 9.0 * 7.0
+        ax.add_patch(Rectangle((x + 3.0 + s * 1.75, yy), d * 1.75 - 0.3, 1.4,
+                               facecolor=PB_ONSET, edgecolor="none", zorder=4))
+    pbox(ax, x + 3.0, 21.0, 28.0, 7.0, "quantized note events", "4 cells per beat, gaps merged",
+         fc=PB_NEUTRAL, size=6.0)
 
-    # stage 3: tokenisation
-    x = xs[2]
-    token_strip(ax, x + 2.4, 33.0, 20.0, 7.0, [1, 1, 44, 0, 0, 0, 40, 0], show=True, fs=5.0)
-    txt(ax, x + 12.4, 43.4, "MIDI 64 → token 44", size=5.6, color=BLUE)
-    txt(ax, x + 2.4, 30.6, "token = 4 + pitch − 24", size=5.4, color=FAINT, ha="left")
+    # region 3: tokens
+    x = 80.0
+    toks = [1, 1, 44, 0, 0, 0, 40, 0, 39, 0, 1, 1, 40, 0, 0, 0]
+    tgrid(ax, x + 3.0, 38.0, 28.0, 6.0, tok_colors(toks))
+    for j, v in enumerate([44, 40, 39, 40]):
+        ptext(ax, x + 3.0 + (2 + j * 4 + 0.5) * 28.0 / 16, 33.4, str(v), size=5.4, color=PB_GRAY)
+    pbox(ax, x + 3.0, 21.0, 28.0, 7.0, "89-token vocabulary", "0-3 specials, 4-88 pitch onsets",
+         fc=PB_NEUTRAL, size=6.0)
 
-    # stage 4: sliding windows
-    x = xs[3]
-    ax.add_patch(Rectangle((x + 2.4, 40.0), 20.0, 3.0, facecolor=GRAY_T,
-                           edgecolor=HAIR, linewidth=0.4, zorder=3))
-    txt(ax, x + 2.4, 44.6, "one song", size=5.4, color=FAINT, ha="left")
-    for dx, tint in [(0.0, AMBER_T), (5.0, "#F4DFB4"), (10.0, AMBER_T)]:
-        ax.add_patch(FancyBboxPatch((x + 2.4 + dx, 31.6), 10.0, 6.4,
-                                    boxstyle="round,pad=0,rounding_size=0.6",
-                                    facecolor=tint, edgecolor=AMBER, linewidth=0.45, zorder=4))
-    ax.plot([x + 2.4, x + 12.4], [29.6, 29.6], color=AMBER, lw=0.5, zorder=4)
-    ax.plot([x + 2.4, x + 2.4], [29.0, 30.2], color=AMBER, lw=0.5, zorder=4)
-    ax.plot([x + 12.4, x + 12.4], [29.0, 30.2], color=AMBER, lw=0.5, zorder=4)
-    txt(ax, x + 7.4, 27.6, "L", size=5.6, color=AMBER)
+    parrow(ax, (36.6, 37.0), (40.4, 37.0), lw=0.6, ms=4.8)
+    parrow(ax, (75.6, 37.0), (79.4, 37.0), lw=0.6, ms=4.8)
+    ptext(ax, 19.0, 14.6, "filter: 4/4 only, at least 4 notes", size=5.8, color=PB_GRAY)
+    ptext(ax, 58.0, 14.6, "encode: token = 4 + MIDI pitch - 24", size=5.8, color=PB_GRAY)
+    ptext(ax, 97.0, 14.6, "windows: stride L/2", size=5.8, color=PB_GRAY)
 
+    legend_row(ax, 4.0, 7.0, [("arrow", "data flow")], size=5.6, dx=26.0)
+    pbox(ax, 26.0, 4.6, 30.0, 5.0, "artist-disjoint split", fc=PB_NEUTRAL, size=5.8)
+    ptext(ax, 59.0, 7.1, "train 484 / val 59 / test 49 / OneRepublic 5 (L = 1024)",
+          size=5.8, color=PB_GRAY, ha="left")
     save(fig, "fig00_data_pipeline.png")
 
 
@@ -440,43 +428,41 @@ def fig01():
     pitches = [p for _, _, p in segs]
     ymin, ymax = min(pitches) - 2, max(pitches) + 3
 
-    fig = plt.figure(figsize=(5.8, 4.3))
-    gs = fig.add_gridspec(3, 1, height_ratios=[2.05, 1.05, 0.72], hspace=0.58)
+    fig = plt.figure(figsize=(5.8, 4.2))
+    gs = fig.add_gridspec(3, 1, height_ratios=[2.0, 1.0, 0.72], hspace=0.55)
     ax1 = fig.add_subplot(gs[0])
     ax2 = fig.add_subplot(gs[1], sharex=ax1)
     ax3 = fig.add_subplot(gs[2])
 
-    # (a) piano roll
-    ax1.add_patch(Rectangle((0, ymin), 16, ymax - ymin, facecolor="#FAFBFC",
-                            edgecolor="none", zorder=0))
-    draw_notes(ax1, notes, 0, 32, (ymin, ymax), BLUE, height=0.62)
+    ax1.add_patch(Rectangle((0, ymin), 16, ymax - ymin, facecolor="#FAFBFC", edgecolor="none", zorder=0))
+    draw_notes(ax1, notes, 0, 32, (ymin, ymax), PB_ONSET, height=0.62)
     for b in range(4, 32, 4):
         ax1.axvline(b, color="#E4E9EE", lw=0.35, zorder=0)
-    ax1.axvline(16, color=RULE, lw=0.6, ls=(0, (3, 2)), zorder=1)
+    ax1.axvline(16, color=PB_GRAY, lw=0.6, ls=(0, (3, 2)), zorder=1)
     ax1.set_ylabel("MIDI pitch", fontsize=7.0, labelpad=2)
     ticks = np.arange(56, 67, 2)
     ax1.set_yticks(ticks)
     ax1.set_yticklabels([f"{p} ({midi_name(p)})" for p in ticks])
     ax1.tick_params(labelbottom=False, labelsize=6.4, length=2)
-    ax1.text(8, ymax - 0.25, "bar 1", ha="center", va="top", fontsize=6.0, color=SUB)
-    ax1.text(24, ymax - 0.25, "bar 2", ha="center", va="top", fontsize=6.0, color=SUB)
-    ax1.text(0.4, ymin + 0.35, "window 2024_4#336 (I Had Some Help)", ha="left", va="bottom",
-             fontsize=5.8, color=FAINT)
+    ax1.text(8, ymax - 0.25, "bar 1", ha="center", va="top", fontsize=6.0, color=PB_GRAY)
+    ax1.text(24, ymax - 0.25, "bar 2", ha="center", va="top", fontsize=6.0, color=PB_GRAY)
+    ax1.text(0.4, ymin + 0.35, "test window 2024_4#336 (I Had Some Help)", ha="left", va="bottom",
+             fontsize=5.8, color=PB_GRAY)
     panel(ax1, "a", x=-0.115, y=1.02)
 
-    # (b) token strip
-    ax2.set_ylim(0, 1.62)
-    token_strip(ax2, 0, 0, 32, 1.0, tokens, show=True, fs=5.6, lw=0.3)
-    ax2.annotate("onset 44 = E4 (MIDI 64)", xy=(2.5, 1.02), xytext=(0.3, 1.42), fontsize=6.0,
-                 color=BLUE, ha="left", arrowprops=dict(arrowstyle="->", lw=0.5, color=BLUE,
-                                                       shrinkA=0, shrinkB=1))
-    ax2.annotate("HOLD 0", xy=(4.5, 1.02), xytext=(6.6, 1.20), fontsize=6.0,
-                 color=SUB, ha="left", arrowprops=dict(arrowstyle="->", lw=0.5, color=RULE,
-                                                       shrinkA=0, shrinkB=1))
-    ax2.annotate("REST 1", xy=(25.0, 1.02), xytext=(21.6, 1.38), fontsize=6.0,
-                 color=FAINT, ha="left", arrowprops=dict(arrowstyle="->", lw=0.5, color=RULE,
-                                                         shrinkA=0, shrinkB=1))
-    ax2.axvline(16, color=RULE, lw=0.6, ls=(0, (3, 2)), zorder=5)
+    ax2.set_ylim(0, 1.7)
+    tgrid(ax2, 0, 0, 32, 1.0, tok_colors(tokens), gap=0.06)
+    for i, t in enumerate(tokens):
+        ax2.text(i + 0.5, 0.5, str(int(t)), ha="center", va="center", fontsize=5.6,
+                 color="white" if t >= PITCH_BASE else PB_GRAY, zorder=6)
+    ax2.annotate("onset 44 = E4 (MIDI 64)", xy=(2.5, 1.03), xytext=(0.3, 1.45), fontsize=6.0,
+                 color=PB_ONSET, ha="left",
+                 arrowprops=dict(arrowstyle="->", lw=0.5, color=PB_ONSET, shrinkA=0, shrinkB=1))
+    ax2.annotate("HOLD 0", xy=(4.5, 1.03), xytext=(6.6, 1.22), fontsize=6.0, color=PB_GRAY,
+                 ha="left", arrowprops=dict(arrowstyle="->", lw=0.5, color=PB_HAIR, shrinkA=0, shrinkB=1))
+    ax2.annotate("REST 1", xy=(25.0, 1.03), xytext=(21.6, 1.40), fontsize=6.0, color=PB_GRAY,
+                 ha="left", arrowprops=dict(arrowstyle="->", lw=0.5, color=PB_HAIR, shrinkA=0, shrinkB=1))
+    ax2.axvline(16, color=PB_GRAY, lw=0.6, ls=(0, (3, 2)), zorder=5)
     ax2.set_yticks([])
     ax2.set_xlim(0, 32)
     ax2.set_xticks(np.arange(0, 33, 8))
@@ -488,29 +474,28 @@ def fig01():
     ax2.spines["bottom"].set_linewidth(0.55)
     panel(ax2, "b", x=-0.115, y=1.02)
 
-    # (c) vocabulary
     ax3.set_xlim(0, 100)
     ax3.set_ylim(0, 1.0)
     ax3.axis("off")
-    specials = [("0", "HOLD", BLUE_T, "#2F4A63"), ("1", "REST", "white", FAINT),
-                ("2", "PAD", "#DDE3EA", SUB), ("3", "MASK", MASKC, "#35424F")]
+    specials = [("0", "HOLD", PB_HOLD, "white"), ("1", "REST", PB_REST, PB_GRAY),
+                ("2", "PAD", PB_NEUTRAL, PB_GRAY), ("3", "MASK", PB_MASK, "white")]
     for j, (val, name, fc, tc) in enumerate(specials):
         x = 0.5 + j * 5.0
-        ax3.add_patch(Rectangle((x, 0.34), 4.2, 0.38, facecolor=fc, edgecolor=HAIR, lw=0.4))
+        ax3.add_patch(Rectangle((x, 0.34), 4.2, 0.38, facecolor=fc, edgecolor=PB_HAIR, lw=0.4))
         ax3.text(x + 2.1, 0.53, val, ha="center", va="center", fontsize=5.6, color=tc)
-        ax3.text(x + 2.1, 0.16, name, ha="center", va="center", fontsize=5.4, color=SUB)
-    ax3.text(0.5, 0.92, "special tokens", ha="left", va="center", fontsize=5.8, color=SUB)
+        ax3.text(x + 2.1, 0.16, name, ha="center", va="center", fontsize=5.4, color=PB_GRAY)
+    ax3.text(0.5, 0.92, "special tokens", ha="left", va="center", fontsize=5.8, color=PB_GRAY)
     x0, x1 = 28.0, 99.0
     cmap = plt.get_cmap("Blues")
     for k in range(84):
         ax3.add_patch(Rectangle((x0 + k * (x1 - x0) / 84.0, 0.27), (x1 - x0) / 84.0 + 0.05, 0.52,
                                 facecolor=cmap(0.26 + 0.68 * k / 83.0), edgecolor="none"))
-    ax3.add_patch(Rectangle((x0, 0.27), x1 - x0, 0.52, facecolor="none", edgecolor=HAIR, lw=0.4))
-    ax3.text((x0 + x1) / 2, 0.92, "pitch onsets: token = 4 + MIDI pitch − 24",
-             ha="center", va="center", fontsize=5.8, color=BLUE)
+    ax3.add_patch(Rectangle((x0, 0.27), x1 - x0, 0.52, facecolor="none", edgecolor=PB_HAIR, lw=0.4))
+    ax3.text((x0 + x1) / 2, 0.92, "pitch onsets: token = 4 + MIDI pitch - 24",
+             ha="center", va="center", fontsize=5.8, color=PB_ONSET)
     for x, lab in [(x0, "4 = MIDI 24"), ((x0 + x1) / 2, "46 = MIDI 66"), (x1, "88 = MIDI 108")]:
-        ax3.plot([x, x], [0.22, 0.27], color=RULE, lw=0.4)
-        ax3.text(x, 0.13, lab, ha="center", va="top", fontsize=5.2, color=SUB)
+        ax3.plot([x, x], [0.22, 0.27], color=PB_GRAY, lw=0.4)
+        ax3.text(x, 0.13, lab, ha="center", va="top", fontsize=5.2, color=PB_GRAY)
     panel(ax3, "c", x=-0.115, y=0.96)
     fig.subplots_adjust(left=0.135, right=0.985, top=0.965, bottom=0.04)
     save(fig, "fig01_encoding.png")
@@ -520,122 +505,72 @@ def fig01():
 # Fig 2: denoiser architecture
 # ---------------------------------------------------------------------------
 def fig02():
-    fig, ax = canvas(5.8, 6.6)
+    fig, ax = canvas(5.8, 6.1)
     W = 5.8 / UNIT
-    cx = W / 2
 
-    # ---- input ------------------------------------------------------------
-    box(ax, 3.0, 120.0, W - 6.0, 9.0, fc="white", ec=HAIR, lw=0.55, r=1.0)
-    txt(ax, 6.0, 126.2, "input tokens", size=6.6, weight="bold", ha="left")
-    txt(ax, 6.0, 122.4, r"$x_t \in \{0,\dots,88\}^{L}$,  $L = 1024$ (64 bars)",
-        size=6.0, color=SUB, ha="left")
-    strip = [44, 0, 0, 1, 40, 0, 0, 39, 0, 0, 1, 1, 40, 0, 0, 0]
-    masked = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]
-    token_strip(ax, 68.0, 123.6, 41.0, 4.8, strip, masked=masked, lw=0.3)
-    txt(ax, 68.0, 121.6, "grey = MASK, to be denoised", size=5.2, color=FAINT, ha="left")
-    arrow(ax, (cx, 120.0), (cx, 117.2))
+    # ---------------- left: overview stack ---------------------------------
+    ptext(ax, 23.0, 117.0, "model overview", size=6.4, weight="bold")
+    pbox(ax, 14.0, 103.0, 18.0, 10.0, "input tokens", "L × 1", fc=PB_EMB, size=6.0)
+    pbox(ax, 14.0, 88.0, 18.0, 10.0, "embeddings", "L × 192", fc=PB_EMB, size=6.0)
+    pbox(ax, 14.0, 66.0, 18.0, 17.0, "Hybrid denoiser", "L × 192", fc=PB_FFN, size=5.7, weight="bold")
+    pbox(ax, 14.0, 51.0, 18.0, 10.0, "output head", "L × 89", fc=PB_OUT, size=6.0)
+    for y1, y2 in [(103.0, 98.0), (88.0, 83.0), (66.0, 61.0)]:
+        parrow(ax, (23.0, y1), (23.0, y2), lw=0.6, ms=4.8)
 
-    # ---- embeddings -------------------------------------------------------
-    box(ax, 3.0, 96.0, W - 6.0, 20.0, fc=TINT, ec=HAIR, lw=0.55, r=1.0)
-    emb = [("token", "89 \u00d7 192", 1), ("position", "1024 \u00d7 192", 2),
-           ("bar phase", "16 \u00d7 192", 3), ("diffusion step", "129 \u00d7 192", 4)]
-    for (name, shape, seed), x in zip(emb, [3.0, 31.0, 59.0, 87.0]):
-        box(ax, x, 100.0, 24.0, 13.4, fc="white", ec=HAIR, lw=0.5, r=0.8)
-        matrix_glyph(ax, x + 2.5, 108.6, 19.0, 3.8, BLUE, rows=3, cols=9, seed=seed)
-        txt(ax, x + 12.0, 105.8, name, size=6.2, weight="bold")
-        txt(ax, x + 12.0, 102.8, shape, size=5.6, color=FAINT)
-    for x in [29.0, 57.0, 85.0]:
-        ax.add_patch(Circle((x, 110.5), 1.7, facecolor="white", edgecolor=RULE, lw=0.5, zorder=5))
-        txt(ax, x, 110.5, "+", size=7.0, color=SUB, weight="bold")
-    txt(ax, cx, 98.4, "summed per position  \u2192  hidden state  1024 \u00d7 192",
-        size=5.8, color=SUB)
-    arrow(ax, (cx, 96.0), (cx, 93.2))
+    # four embedding sources feeding the embedding box
+    for lab, yy in [("token", 96.6), ("position", 92.6), ("bar phase", 88.6), ("step t", 84.6)]:
+        pbox(ax, 2.0, yy - 1.7, 10.0, 3.4, lab, fc=PB_COND if lab == "step t" else PB_NEUTRAL,
+             size=5.0, lw=0.5)
+    ax.plot([12.6, 12.6], [97.6, 84.6], color=PB_LINE, lw=0.5, zorder=3)
+    for yy in [96.6, 92.6, 88.6, 84.6]:
+        ax.plot([12.0, 12.6], [yy, yy], color=PB_LINE, lw=0.5, zorder=3)
+    parrow(ax, (12.6, 93.0), (14.0, 93.0), lw=0.55, ms=4.2)
 
-    # ---- hybrid denoiser --------------------------------------------------
-    box(ax, 3.0, 31.0, W - 6.0, 61.0, fc="white", ec=RULE, lw=0.6, r=1.2, ls=(0, (3.2, 2.0)))
-    txt(ax, 6.0, 88.4, "Hybrid denoiser", size=6.8, weight="bold", ha="left")
-    txt(ax, 28.5, 88.4, r"$f_\theta(x_t, t)$,  $d = 192$, 4 heads, 2.59M parameters",
-        size=6.0, color=SUB, ha="left")
-    ax.plot([5.0, W - 5.0], [85.4, 85.4], color=HAIR, lw=0.4, zorder=3)
+    # ---------------- dashed zoom to the detail panel ----------------------
+    ax.plot([32.0, 50.0], [83.0, 108.0], color=PB_GRAY, lw=0.5, ls=(0, (2.2, 1.6)), zorder=2)
+    ax.plot([32.0, 50.0], [66.0, 20.0], color=PB_GRAY, lw=0.5, ls=(0, (2.2, 1.6)), zorder=2)
+
+    # ---------------- right: expanded denoiser -----------------------------
+    pbox(ax, 50.0, 20.0, 64.0, 88.0, "", fc="white", ec=PB_HAIR, lw=0.6, r=1.0)
+    ptext(ax, 53.0, 104.0, "Hybrid denoiser", size=6.4, weight="bold", ha="left")
+    ptext(ax, 74.0, 104.0, r"$f_\theta(x_t, t)$", size=6.2, color=PB_GRAY, ha="left")
+    ptext(ax, 111.0, 104.0, "d = 192, 2.59M parameters", size=5.6, color=PB_GRAY, ha="right")
 
     # conv stem
-    txt(ax, 6.0, 82.2, "stem: 3 \u00d7 dilated residual Conv1d (kernel 3, FiLM on t)",
-        size=6.2, weight="bold", color=BLUE, ha="left")
-    conv_x = [5.0, 41.5, 78.0]
+    ptext(ax, 53.0, 96.0, "conv stem  × 3", size=6.0, weight="bold", color=PB_ONSET, ha="left")
+    conv_x = [53.0, 72.5, 92.0]
     for x, d in zip(conv_x, [1, 2, 4]):
-        box(ax, x, 64.0, 33.0, 15.0, fc="white", ec=HAIR, lw=0.5, r=0.8)
-        txt(ax, x + 16.5, 76.6, f"dilation $d = {d}$", size=6.0, weight="bold")
-        conv_glyph(ax, x + 3.5, 67.4, 26.0, 6.4, d)
-        txt(ax, x + 16.5, 65.6, "GELU + LayerNorm, residual", size=5.4, color=FAINT)
+        pbox(ax, x, 82.0, 18.0, 11.0, "Conv1d, k = 3", f"dilation d = {d}", fc=PB_FFN, size=5.8)
     for x1, x2 in zip(conv_x[:-1], conv_x[1:]):
-        arrow(ax, (x1 + 33.0 + 0.4, 71.5), (x2 - 0.4, 71.5), lw=0.55, ms=4.6)
-    arrow(ax, (cx, 64.0), (cx, 61.4))
+        parrow(ax, (x1 + 18.0, 87.5), (x2, 87.5), lw=0.55, ms=4.6)
+    pbox(ax, 53.0, 72.0, 57.0, 6.4, "FiLM(t) conditioning + residual", fc=PB_COND, size=5.8, lw=0.5)
+    pbox(ax, 103.0, 77.4, 6.0, 3.0, "t", fc=PB_COND, size=5.4, lw=0.5)
+    ppoly(ax, [(106.0, 77.4), (106.0, 76.6)], color="#8B5FBF", lw=0.6, ms=4.2)
+    parrow(ax, (81.5, 72.0), (81.5, 69.0), lw=0.6, ms=4.8)
 
-    # transformer encoder
-    txt(ax, 6.0, 58.8, "4 \u00d7 bidirectional Transformer encoder (pre-norm)",
-        size=6.2, weight="bold", color=BLUE, ha="left")
-    box(ax, 5.0, 31.0, 68.0, 25.0, fc="white", ec=HAIR, lw=0.5, r=0.8)
-    rows = [(49.9, 4.4, "multi-head self-attention (4 heads)", BLUE_T),
-            (44.7, 2.8, "add & norm", TINT),
-            (37.9, 4.4, "FFN 192 \u2192 768 \u2192 192, GELU", BLUE_T),
-            (32.7, 2.8, "add & norm", TINT)]
-    for yy, hh, lab, fc in rows:
-        box(ax, 17.0, yy, 50.0, hh, fc=fc, ec=BLUE_L, lw=0.45, r=0.6)
-        txt(ax, 42.0, yy + hh / 2, lab, size=5.8)
-    for y1, y2 in [(49.9, 47.5), (44.7, 42.3), (37.9, 35.5)]:
-        arrow(ax, (42.0, y1), (42.0, y2), lw=0.5, ms=4.4)
-    for ytop, ymid in [(55.2, 46.1), (42.3, 34.1)]:
-        ax.plot([11.0, 11.0], [ytop, ymid], color=RULE, lw=0.5, ls=(0, (1.8, 1.6)), zorder=3)
-        ax.plot([11.0, 16.2], [ymid, ymid], color=RULE, lw=0.5, ls=(0, (1.8, 1.6)), zorder=3)
-        arrow(ax, (16.2, ymid), (17.0, ymid), color=RULE, lw=0.5, ms=4.2)
-        txt(ax, 8.6, ymid, "+", size=6.4, color=SUB)
+    # transformer layer
+    ptext(ax, 53.0, 65.0, "Transformer encoder  × 4  (pre-norm, bidirectional)",
+          size=6.0, weight="bold", color=PB_ONSET, ha="left")
+    pbox(ax, 57.0, 55.0, 48.0, 7.0, "Multi-Head Self-Attention (4 heads)", fc=PB_ATT, size=6.0)
+    pbox(ax, 57.0, 48.0, 48.0, 5.0, "Add & Norm", fc=PB_NORM, size=5.8)
+    pbox(ax, 57.0, 38.0, 48.0, 7.0, "Feed Forward  192 → 768 → 192, GELU", fc=PB_FFN, size=6.0)
+    pbox(ax, 57.0, 31.0, 48.0, 5.0, "Add & Norm", fc=PB_NORM, size=5.8)
+    for y1, y2 in [(55.0, 53.0), (48.0, 45.0), (38.0, 36.0)]:
+        parrow(ax, (81.0, y1), (81.0, y2), lw=0.55, ms=4.6)
+    for ytop, ymid in [(63.0, 50.5), (46.0, 33.5)]:
+        ax.plot([53.0, 53.0], [ytop, ymid], color=PB_LINE, lw=0.55, zorder=3)
+        parrow(ax, (53.0, ymid), (57.0, ymid), lw=0.55, ms=4.6)
+        op(ax, 53.0, ymid, r=1.5)
+    parrow(ax, (81.0, 31.0), (81.0, 28.0), lw=0.55, ms=4.6)
 
-    # attention inset
-    box(ax, 77.0, 31.0, 34.0, 25.0, fc="white", ec=HAIR, lw=0.5, r=0.8)
-    n = 16
-    ii, jj = np.meshgrid(np.arange(n), np.arange(n), indexing="ij")
-    M = np.exp(-((ii - jj) ** 2) / 14.0) + 0.5 * np.exp(-((ii - jj - 6) ** 2) / 6.0) * (ii > jj)
-    ax.imshow(M / M.max(), extent=(80.0, 108.0, 36.0, 49.0), origin="lower", cmap="Blues",
-              vmin=0, vmax=1, aspect="auto", zorder=3)
-    ax.add_patch(Rectangle((80.0, 36.0), 28.0, 13.0, facecolor="none", edgecolor=HAIR,
-                           linewidth=0.4, zorder=4))
-    txt(ax, 94.0, 52.4, "attention weights", size=5.6, color=SUB)
-    txt(ax, 94.0, 33.4, "all-to-all over 1024 positions", size=5.4, color=FAINT)
-    arrow(ax, (cx, 31.0), (cx, 28.6))
+    # output head
+    pbox(ax, 57.0, 21.0, 48.0, 6.4, "LayerNorm → Linear (192 → 89)", "logits  L × 89",
+         fc=PB_OUT, size=6.0)
 
-    # ---- output head ------------------------------------------------------
-    box(ax, 3.0, 19.5, 67.0, 9.0, fc="white", ec=RULE, lw=0.55, r=0.8)
-    txt(ax, 36.5, 25.6, "LayerNorm  \u2192  Linear (192 \u2192 89)", size=6.4)
-    txt(ax, 36.5, 22.0, "logits  1024 \u00d7 89", size=5.8, color=SUB)
-    box(ax, 74.0, 19.5, 39.0, 9.0, fc="white", ec=HAIR, lw=0.5, r=0.8)
-    txt(ax, 93.5, 26.2, r"per-position $\hat p_\theta(x_0\,|\,x_t)$", size=5.8, color=SUB)
-    heights = [0.18, 0.34, 0.22, 0.92, 0.42, 0.26, 0.58, 0.30, 0.20, 0.12]
-    cols = [GRAY_T, "white", GRAY_T] + [BLUE] * 7
-    for j, (h, c) in enumerate(zip(heights, cols)):
-        ax.add_patch(Rectangle((77.0 + j * 3.3, 20.6), 2.3, h * 3.8, facecolor=c,
-                               edgecolor=HAIR if c != BLUE else "none", linewidth=0.35, zorder=3))
-    ax.plot([77.0 + 3 * 3.3 + 1.15] * 2, [20.2, 24.8], color=AMBER, lw=0.7, zorder=4)
-
-    elbow(ax, [(36.5, 19.5), (36.5, 17.6), (30.0, 17.6), (30.0, 16.2)])
-    elbow(ax, [(93.5, 19.5), (93.5, 17.6), (86.0, 17.6), (86.0, 16.2)])
-
-    # ---- objective / inference -------------------------------------------
-    box(ax, 3.0, 2.0, 53.0, 14.0, fc="white", ec=HAIR, lw=0.55, r=0.8)
-    txt(ax, 6.0, 13.0, "training objective (masked positions only)", size=6.2,
-        weight="bold", ha="left")
-    txt(ax, 6.0, 9.4, r"$\mathcal{L}(\theta)=\sum_{i \in M} w(t)\,(1+\lambda\,\mathbb{I}[x_0^{(i)} \geq 4])\,$"
-                   r"$CE(\hat p_\theta(\cdot\,|\,x_t), x_0^{(i)})$", size=5.5, ha="left")
-    txt(ax, 6.0, 4.6, r"$w(t)=\max(0,\,T-t-1)/T$; $\lambda=4$ (reconstruction) or $0$ (generation)",
-        size=5.2, color=SUB, ha="left")
-
-    box(ax, 60.0, 2.0, 53.0, 14.0, fc="white", ec=HAIR, lw=0.55, r=0.8)
-    txt(ax, 63.0, 13.0, "inference", size=6.2, weight="bold", ha="left")
-    txt(ax, 63.0, 9.6, "reconstruction: argmax at masked positions", size=5.5, ha="left")
-    txt(ax, 63.0, 6.4, r"generation: 128 steps, reveal $k=\lceil n_{miss}/t \rceil$ positions",
-        size=5.5, ha="left")
-    txt(ax, 63.0, 3.4, "highest confidence first, top-k 20, temperature 1.0",
-        size=5.5, color=SUB, ha="left")
-
+    # legend
+    legend_row(ax, 4.0, 12.0, [("arrow", "forward pass"), ("plus", "residual add"),
+                               ("cond", "step-t conditioning"), ("dashed", "zoomed detail")],
+               size=5.5, dx=29.0)
     save(fig, "fig02_architecture.png")
 
 
@@ -658,14 +593,14 @@ def fig03():
     for row, lev in enumerate(levels):
         y = len(levels) - 1 - row
         hide = rng.random(len(tokens)) < lev if lev > 0 else np.zeros(len(tokens), bool)
-        token_strip(ax, 0, y, len(tokens), 0.84, tokens, masked=hide, lw=0.18)
-        ax.text(-1.4, y + 0.42, rf"$t/T = {lev:.2f}$", ha="right", va="center", fontsize=6.4)
-        ax.text(65.4, y + 0.42, f"{int(hide.sum()):2d} / 64 masked", ha="left", va="center",
-                fontsize=5.8, color=SUB)
+        tgrid(ax, 0, y, len(tokens), 0.8, tok_colors(tokens, masked=hide), gap=0.12)
+        ax.text(-1.4, y + 0.40, rf"$t/T = {lev:.2f}$", ha="right", va="center", fontsize=6.4)
+        ax.text(65.4, y + 0.40, f"{int(hide.sum()):2d} / 64 masked", ha="left", va="center",
+                fontsize=5.8, color=PB_GRAY)
     ax.annotate("", xy=(81.0, 0.35), xytext=(81.0, 4.5),
-                arrowprops=dict(arrowstyle="-|>", color=SUB, lw=0.6, mutation_scale=5))
+                arrowprops=dict(arrowstyle="-|>", color=PB_LINE, lw=0.6, mutation_scale=5))
     ax.text(82.6, 2.4, "forward: mask with probability $t/T$", rotation=90, ha="center",
-            va="center", fontsize=5.8, color=SUB)
+            va="center", fontsize=5.8, color=PB_GRAY)
     ax.set_xlim(-12, 90)
     ax.set_ylim(-0.3, 5.95)
     ax.set_yticks([])
@@ -675,10 +610,10 @@ def fig03():
     for sp in ax.spines.values():
         sp.set_visible(False)
     panel(ax, "a", x=-0.075, y=1.06)
-    ax.legend(handles=[Patch(facecolor=MASKC, label="MASK"),
-                       Patch(facecolor=BLUE, label="onset"),
-                       Patch(facecolor=BLUE_T, label="HOLD"),
-                       Patch(facecolor="white", edgecolor=HAIR, label="REST")],
+    ax.legend(handles=[Patch(facecolor=PB_MASK, label="MASK"),
+                       Patch(facecolor=PB_ONSET, label="onset"),
+                       Patch(facecolor=PB_HOLD, label="HOLD"),
+                       Patch(facecolor=PB_REST, edgecolor=PB_HAIR, label="REST")],
               loc="upper center", bbox_to_anchor=(0.42, 1.0), ncol=4,
               fontsize=6.0, handlelength=0.9, columnspacing=1.2)
 
@@ -692,15 +627,15 @@ def fig03():
     seg = tokens[16:32].copy()
     rng2 = np.random.default_rng(7)
     hide_mask = rng2.random(16) < 0.5
-    token_strip(ax2, 6.0, 56.0, 88.0, 5.0, seg, masked=hide_mask, lw=0.25)
-    txt(ax2, 3.0, 58.5, r"$x_t$", size=6.4, ha="right")
-    txt(ax2, 94.0, 63.4, r"repeat for $t = T, T-1, \dots, 1$", size=5.6, color=SUB, ha="right")
-    arrow(ax2, (50.0, 56.0), (50.0, 51.6), lw=0.55, ms=4.6)
-    box(ax2, 18.0, 42.0, 64.0, 9.4, fc=BLUE_T, ec=BLUE_L, lw=0.5, r=0.8)
-    txt(ax2, 50.0, 48.2, r"denoiser $f_\theta(x_t, t)$", size=6.2, weight="bold", color=BLUE)
-    txt(ax2, 50.0, 44.6, r"predicts $x_0$ at every position", size=5.6, color=SUB)
-    arrow(ax2, (50.0, 42.0), (50.0, 38.6), lw=0.55, ms=4.6)
-    box(ax2, 12.0, 21.0, 76.0, 17.0, fc="white", ec=HAIR, lw=0.5, r=0.8)
+    tgrid(ax2, 6.0, 56.0, 88.0, 5.0, tok_colors(seg, masked=hide_mask), gap=0.5)
+    ptext(ax2, 3.0, 58.5, r"$x_t$", size=6.4, ha="right")
+    ptext(ax2, 94.0, 63.4, r"repeat for $t = T, T-1, \dots, 1$", size=5.6, color=PB_GRAY, ha="right")
+    parrow(ax2, (50.0, 56.0), (50.0, 51.6), lw=0.55, ms=4.6)
+    pbox(ax2, 18.0, 42.0, 64.0, 9.4, r"denoiser $f_\theta(x_t, t)$", "predicts $x_0$ at every position",
+         fc=PB_FFN, size=6.2, weight="bold")
+    parrow(ax2, (50.0, 42.0), (50.0, 38.6), lw=0.55, ms=4.6)
+    pbox(ax2, 12.0, 21.0, 76.0, 17.0, "", fc="white", ec=PB_HAIR, lw=0.5, r=0.8)
+    ptext(ax2, 50.0, 35.6, r"per-position $\hat p_\theta(x_0\,|\,x_t)$", size=5.6, color=PB_GRAY)
     rng3 = np.random.default_rng(11)
     H = rng3.random((6, 16))
     H[:, hide_mask] *= 1.25
@@ -708,25 +643,21 @@ def fig03():
                vmin=0, vmax=1.2, aspect="auto", zorder=3)
     col_idx = int(np.flatnonzero(hide_mask)[0])
     ax2.add_patch(Rectangle((15.0 + col_idx * 70 / 16, 22.6), 70 / 16, 10.8, facecolor="none",
-                            edgecolor=AMBER, lw=0.8, zorder=4))
-    txt(ax2, 50.0, 35.6, r"per-position $\hat p_\theta(x_0\,|\,x_t)$", size=5.6, color=SUB)
-    arrow(ax2, (30.0, 21.0), (26.0, 17.8), color=RULE, lw=0.55, ms=4.6)
-    arrow(ax2, (70.0, 21.0), (74.0, 17.8), color=RULE, lw=0.55, ms=4.6)
-    box(ax2, 6.0, 9.4, 44.0, 8.2, fc=TINT, ec=HAIR, lw=0.5, r=0.8)
-    txt(ax2, 28.0, 14.6, "stay MASK", size=6.0, weight="bold", color=SUB)
-    txt(ax2, 28.0, 11.4, r"probability $(t-1)/t$", size=5.6, color=SUB)
-    box(ax2, 52.0, 9.4, 44.0, 8.2, fc=BLUE_T, ec=BLUE_L, lw=0.5, r=0.8)
-    txt(ax2, 74.0, 14.6, r"reveal $x_0 \sim \hat p_\theta$", size=6.0, weight="bold", color=BLUE)
-    txt(ax2, 74.0, 11.4, r"probability $1/t$", size=5.6, color=SUB)
-    arrow(ax2, (28.0, 9.4), (40.0, 5.6), color=RULE, lw=0.55, ms=4.6)
-    arrow(ax2, (74.0, 9.4), (62.0, 5.6), color=RULE, lw=0.55, ms=4.6)
+                            edgecolor="#B45309", lw=0.8, zorder=4))
+    parrow(ax2, (30.0, 21.0), (26.0, 17.8), color=PB_GRAY, lw=0.55, ms=4.6)
+    parrow(ax2, (70.0, 21.0), (74.0, 17.8), color=PB_GRAY, lw=0.55, ms=4.6)
+    pbox(ax2, 6.0, 9.4, 44.0, 8.2, "stay MASK", r"probability $(t-1)/t$", fc=PB_NEUTRAL, size=6.0)
+    pbox(ax2, 52.0, 9.4, 44.0, 8.2, r"reveal $x_0 \sim \hat p_\theta$", r"probability $1/t$",
+         fc=PB_ATT, size=6.0)
+    parrow(ax2, (28.0, 9.4), (40.0, 5.6), color=PB_GRAY, lw=0.55, ms=4.6)
+    parrow(ax2, (74.0, 9.4), (62.0, 5.6), color=PB_GRAY, lw=0.55, ms=4.6)
     out = seg.copy()
     out[hide_mask] = MASK
     out[col_idx] = 44
     masked_out = hide_mask.copy()
     masked_out[col_idx] = False
-    token_strip(ax2, 6.0, 1.0, 88.0, 4.4, out, masked=masked_out, lw=0.25)
-    txt(ax2, 3.0, 3.2, r"$x_{t-1}$", size=6.4, ha="right")
+    tgrid(ax2, 6.0, 1.0, 88.0, 4.4, tok_colors(out, masked=masked_out), gap=0.5)
+    ptext(ax2, 3.0, 3.2, r"$x_{t-1}$", size=6.4, ha="right")
 
     # (c) reveal schedule
     ax3 = fig.add_subplot(gs[1, 1])
@@ -744,8 +675,8 @@ def fig03():
     for t in range(T, 0, -1):
         n -= int(rng4.binomial(n, 1.0 / t))
         rand[t - 1] = max(n, 0) / L
-    ax3.plot(steps, [rand[t] for t in steps], color=BLUE, lw=1.1, label="random ancestral")
-    ax3.plot(steps, [conf[t] for t in steps], color=AMBER, lw=1.1, ls=(0, (3, 1.6)),
+    ax3.plot(steps, [rand[t] for t in steps], color=PB_ONSET, lw=1.1, label="random ancestral")
+    ax3.plot(steps, [conf[t] for t in steps], color="#B45309", lw=1.1, ls=(0, (3, 1.6)),
              label="confidence top-k")
     ax3.set_xlim(T + 2, 0)
     ax3.set_ylim(-0.04, 1.06)
@@ -755,10 +686,9 @@ def fig03():
     ax3.set_ylabel("remaining masked fraction", fontsize=6.6, labelpad=2)
     ax3.legend(loc="upper right", fontsize=5.8, handlelength=1.4, labelspacing=0.3)
     ax3.text(0.04, 0.08, "both rules reveal\n$n_{miss}/t$ positions per step",
-             transform=ax3.transAxes, ha="left", va="bottom", fontsize=5.6, color=SUB)
+             transform=ax3.transAxes, ha="left", va="bottom", fontsize=5.6, color=PB_GRAY)
     panel(ax3, "c", x=-0.26, y=1.03)
     save(fig, "fig03_diffusion.png")
-
 
 # ---------------------------------------------------------------------------
 # Fig 4: reconstruction metrics
