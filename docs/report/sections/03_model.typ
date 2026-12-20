@@ -38,7 +38,7 @@ $ cal(L)(theta) = (sum_("遮盖位置") w(t) (1 + lambda I(x_0 >= 4)) ell_("CE")
 
 #figure(
   image("../figures/fig02_architecture.png", width: 100%),
-  caption: [Hybrid 去噪网络的张量流。左侧为整体数据流：输入 token（$L times 1$）经四类嵌入求和得到 $L times 192$ 的隐藏表示，经 3 个残差膨胀卷积块与 4 层 Transformer 编码器后由输出头得到 $L times 89$ 的 logits，$L = 1024$。右侧为虚线展开的两个模块：残差膨胀卷积块（Conv1d k=3、膨胀率 1/2/4、FiLM 以扩散步 $t$ 生成 $gamma, beta in RR^192$、GELU + LayerNorm 与残差相加）与 Transformer 编码器层（多头自注意力、Add & Norm、前馈层 192 → 768 → 192 与残差相加），右下给出 $L times L$ 的注意力矩阵；底部图例给出前向、残差相加、扩散步条件与放大引线的线型含义。],
+  caption: [Hybrid 去噪网络与张量流。输入 token 序列 $x_t$（$L$ 个位置）经四类嵌入（token、位置、小节拍位、扩散步）求和得到 $L times 192$ 的隐藏表示，送入虚线框内的 Hybrid 去噪网络：3 个膨胀率 1/2/4 的残差卷积块（以扩散步 $t$ 经 FiLM 生成 $gamma, beta$ 调制）提取局部音型，4 层 Transformer 编码器建模长程依赖；输出为每个位置 89 类的分布 $hat p_theta (x_0 | x_t)$，取 argmax 得到 $hat x_0$，长度仍为 $L$。],
 ) <fig:arch>
 
 == 训练配方与短窗消融
