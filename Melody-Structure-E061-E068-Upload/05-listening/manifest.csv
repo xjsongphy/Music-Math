@@ -1,0 +1,9 @@
+﻿clip,condition,audio,score,source_seconds,lead_seconds,duration,music_lufs,peak_dbtp,original_wav_sha256,source_track_id
+Q1_A,real,clips/Q1_A.flac,scores/Q1_AB.svg,"[(22, 30), (54, 62)]",0,16.0,-23.0,-11.5,b9127b5278915c23aec9e17145edc1a0534d605cd4133fc1518eaaf61d80beab,real_1952_5
+Q1_B,rec50,clips/Q1_B.flac,scores/Q1_AB.svg,"[(22, 30), (54, 62)]",0,16.0,-23.0,-11.5,8eb655e38bccd1ce4f403ca920e79b52fbf809c53aa412927d7e0d395eb5722a,rec50_1952_5
+Q2_A,rec50,clips/Q2_A.flac,scores/Q2_AB.svg,"[(110.5, 116)]",0,5.5,-23.0,-11.4,a9bfc99a47ef73690d27f1aee79a3181896234ea75c6dd7c962d5cb183ef3017,rec50_1963_4
+Q2_B,real,clips/Q2_B.flac,scores/Q2_AB.svg,"[(110.5, 116)]",0,5.5,-23.0,-11.4,838fac4c9ed03dd71ae946755f1c8b92488a30dbe1d3d7a506ce562602e1a2fa,real_1963_4
+Q3_A,rec50,clips/Q3_A.flac,scores/Q3_AB.svg,"[(22, 26)]",2,6.0,-23.0,-11.3,589346b12ff8658a7dcde3f2ce66710f3935abac67e29ca99301029e05f912de,rec50_1970_1
+Q3_B,real,clips/Q3_B.flac,scores/Q3_AB.svg,"[(22, 26)]",2,6.0,-23.0,-11.6,46ca5e56b9e2c3c888f65b542bb83839ec1107d72b4a596b7c7c5d83426d7cd5,real_1970_1
+Q4_A,confidence,clips/Q4_A.flac,scores/Q4_AB.svg,"[(114, 122)]",0,8.0,-23.0,-12.1,590bbabd2da8258d1feeac418d888cbf6d0ca0d578748574f6771784ee5a38f4,gen_2026001
+Q4_B,random,clips/Q4_B.flac,scores/Q4_AB.svg,"[(114, 122)]",0,8.0,-22.9,-11.2,e02779477a5b1a866b357715e9861432178ebfdbf9361f3015b686cfb753aae5,random_2026001
