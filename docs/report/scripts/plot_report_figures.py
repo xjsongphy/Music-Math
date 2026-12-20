@@ -388,12 +388,13 @@ def fig00_pipeline():
     x = 41.0
     for g in range(17):
         xx = x + 3.0 + g * 1.75
+        ax.plot([xx, xx], [30.0, 46.0], color="#DCE3EB", lw=0.45, zorder=2)
         ax.plot([xx, xx], [30.0, 33.5 if g % 4 == 0 else 31.8], color=PB_GRAY, lw=0.5, zorder=3)
     ax.plot([x + 3.0, x + 31.0], [30.0, 30.0], color=PB_GRAY, lw=0.5, zorder=3)
     for s, d, p in [(0, 2, 64), (3, 1, 60), (4, 3, 59), (8, 2, 62), (11, 1, 57), (12, 3, 60)]:
         yy = 36.0 + (p - 56) / 9.0 * 7.0
         ax.add_patch(Rectangle((x + 3.0 + s * 1.75, yy), d * 1.75 - 0.3, 1.4,
-                               facecolor=PB_ONSET, edgecolor="none", zorder=4))
+                               facecolor=PB_ONSET, edgecolor="none", zorder=5))
     pbox(ax, x + 3.0, 21.0, 28.0, 7.0, "quantized note events", "4 cells per beat, gaps merged",
          fc=PB_NEUTRAL, size=6.0)
 
@@ -464,7 +465,12 @@ def fig01():
             ax.add_patch(Rectangle((x, y - 0.6), w - 0.25, 1.2, facecolor=PB_ONSET,
                                    edgecolor="none", zorder=3))
             if first:
-                ptext(ax, min(x + w + 0.8, X1 - 3.2), y, str(p), size=5.0, color=PB_GRAY, ha="left")
+                if x + w + 5.0 < X1:
+                    ptext(ax, x + w + 0.9, min(y + 1.4, ytop - 1.1), str(p), size=5.0,
+                          color=PB_GRAY, ha="left")
+                else:
+                    ptext(ax, x - 0.9, min(y + 1.4, ytop - 1.1), str(p), size=5.0,
+                          color=PB_GRAY, ha="right")
                 first = False
         ty = ybot - 1.4 - tok_h
         for c in range(8):
@@ -479,27 +485,27 @@ def fig01():
         if k == 0:
             ptext(ax, X0 - 2.0, ty + tok_h / 2, "tokens", size=5.2, color=PB_HAIR, ha="right")
 
-    ptext(ax, 2.0, 11.6, "(b)", size=8.2, weight="bold", ha="left")
-    ptext(ax, 8.0, 11.6, "vocabulary", size=6.0, color=PB_GRAY, ha="left")
+    ptext(ax, 2.0, 13.4, "(b)", size=8.2, weight="bold", ha="left")
+    ptext(ax, 8.0, 13.4, "vocabulary", size=6.0, color=PB_GRAY, ha="left")
     specials = [("0", "HOLD", PB_HOLD, "white"), ("1", "REST", PB_REST, PB_GRAY),
                 ("2", "PAD", PB_NEUTRAL, PB_GRAY), ("3", "MASK", PB_MASK, "white"),
                 ("4-88", "onset", PB_ONSET, "white")]
     for j, (val, name, fc, tc) in enumerate(specials):
         x = 22.0 + j * 13.0
-        ax.add_patch(Rectangle((x, 3.4), 11.0, 4.6, facecolor=fc, edgecolor=PB_HAIR, lw=0.4, zorder=3))
-        ptext(ax, x + 5.5, 5.7, val, size=5.6, color=tc)
-        ptext(ax, x + 5.5, 1.4, name, size=5.2, color=PB_GRAY)
+        ax.add_patch(Rectangle((x, 5.0), 11.0, 4.6, facecolor=fc, edgecolor=PB_HAIR, lw=0.4, zorder=3))
+        ptext(ax, x + 5.5, 7.3, val, size=5.6, color=tc)
+        ptext(ax, x + 5.5, 3.0, name, size=5.2, color=PB_GRAY)
     cmap = plt.get_cmap("Blues")
     gx0, gx1 = 90.0, 112.0
     for k in range(84):
-        ax.add_patch(Rectangle((gx0 + k * (gx1 - gx0) / 84.0, 3.4), (gx1 - gx0) / 84.0 + 0.05, 4.6,
+        ax.add_patch(Rectangle((gx0 + k * (gx1 - gx0) / 84.0, 5.0), (gx1 - gx0) / 84.0 + 0.05, 4.6,
                                facecolor=cmap(0.26 + 0.68 * k / 83.0), edgecolor="none", zorder=3))
-    ax.add_patch(Rectangle((gx0, 3.4), gx1 - gx0, 4.6, facecolor="none", edgecolor=PB_HAIR,
+    ax.add_patch(Rectangle((gx0, 5.0), gx1 - gx0, 4.6, facecolor="none", edgecolor=PB_HAIR,
                            linewidth=0.4, zorder=4))
     ptext(ax, (gx0 + gx1) / 2, 10.4, "token = 4 + MIDI pitch - 24", size=5.4, color=PB_ONSET)
     for x, lab in [(gx0, "24"), ((gx0 + gx1) / 2, "66"), (gx1, "108")]:
-        ax.plot([x, x], [2.8, 3.4], color=PB_GRAY, lw=0.4, zorder=3)
-        ptext(ax, x, 1.6, lab, size=5.0, color=PB_GRAY)
+        ax.plot([x, x], [4.4, 5.0], color=PB_GRAY, lw=0.4, zorder=3)
+        ptext(ax, x, 3.2, lab, size=5.0, color=PB_GRAY)
     save(fig, "fig01_encoding.png")
 
 
@@ -621,8 +627,8 @@ def fig03():
     rng = np.random.default_rng(2026)
 
     fig = plt.figure(figsize=(5.8, 4.6))
-    gs = fig.add_gridspec(2, 2, height_ratios=[0.95, 1.0], width_ratios=[1.5, 1.0],
-                          hspace=0.42, wspace=0.2)
+    gs = fig.add_gridspec(2, 2, height_ratios=[0.82, 1.0], width_ratios=[1.5, 1.0],
+                          hspace=0.28, wspace=0.2)
 
     # ---------------- (a) forward masking, one square grid per level -------
     ax = fig.add_subplot(gs[0, :])
