@@ -25,7 +25,6 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--gen", type=Path, required=True)
     ap.add_argument("--gen-model", type=Path, default=Path("runs/long_gen_1024"))
-    ap.add_argument("--hier", type=Path, help="optional hierarchical generation artifact")
     ap.add_argument("--pack", type=Path, required=True)
     ap.add_argument("--data", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
@@ -51,29 +50,6 @@ def main():
                               mid=f"generated/{i:02d}/generated.mid",
                               png=f"generated/{i:02d}/generated.png",
                               sim=f"structure/{i:02d}.png", row=row))
-    neg_cards = []
-    neg_summary = None
-    if a.hier and (a.hier / "generation.json").exists():
-        (out / "negative").mkdir()
-        (out / "negative" / "structure").mkdir(parents=True)
-        hg = json.loads((a.hier / "generation.json").read_text())
-        neg_summary = hg
-        per = json.loads((a.hier / "long_per_sample.json").read_text()) if (a.hier / "long_per_sample.json").exists() else []
-        hier_dirs = sorted(p for p in (a.hier / "audio").iterdir() if p.is_dir())
-        for i, src in enumerate(hier_dirs[:min(3, a.n_gen)]):
-            dst = out / "negative" / f"{i:02d}"
-            copy_files(src, dst, ["hierarchical.wav", "hierarchical.mid", "hierarchical.png"])
-            sim_src = a.hier / "similarity" / f"{i:02d}.png"
-            if sim_src.exists():
-                shutil.copyfile(sim_src, out / "negative" / "structure" / f"{i:02d}.png")
-            neg_cards.append(dict(i=i, wav=f"{i:02d}/hierarchical.wav",
-                                  mid=f"{i:02d}/hierarchical.mid",
-                                  png=f"{i:02d}/hierarchical.png",
-                                  sim=f"structure/{i:02d}.png",
-                                  row=per[i] if i < len(per) else hg["metrics"]))
-        for name in ("generation.json", "long_per_sample.json"):
-            if (a.hier / name).exists():
-                shutil.copyfile(a.hier / name, out / "negative" / name)
     # reconstruction pack
     rec_cards = []
     if (a.pack / "index.csv").exists():
@@ -92,10 +68,6 @@ def main():
     for name in ("generation.json", "per_sample.json", "long_per_sample.json", "index.csv"):
         if (a.gen / name).exists():
             shutil.copyfile(a.gen / name, out / "metrics" / f"long_{name}")
-    if a.hier and (a.hier / "generation.json").exists():
-        for name in ("generation.json", "long_per_sample.json", "rhythm_per_sample.json"):
-            if (a.hier / name).exists():
-                shutil.copyfile(a.hier / name, out / "metrics" / f"hier_{name}")
     for p in (Path("runs/window_length_compare.md"), Path("runs/window_length_compare.json")):
         if p.exists():
             shutil.copyfile(p, out / "metrics" / p.name)
@@ -158,7 +130,6 @@ h1{{margin-bottom:.2rem}} h2{{margin-top:2rem;border-bottom:2px solid #d9e2ec}} 
 <h2>五、指标与限制</h2>
 <p>完整指标见 <code>metrics/</code>。自相似矩阵按 16 token/小节计算，特征为 chroma + onset 位置 + 音程直方图。</p>
 <p>指标不能证明“好听”；请以试听为准。未做主观听感判断。</p>
-<p class="muted">失败对照（节奏→音高层次化，未采用）单独放在 <a href="negative/index.html">negative/index.html</a>，不计入上面的最终作品。</p>
 </body></html>"""
     (out / "index.html").write_text(page, encoding="utf8")
     if saved_results:
@@ -168,7 +139,6 @@ h1{{margin-bottom:.2rem}} h2{{margin-top:2rem;border-bottom:2px solid #d9e2ec}} 
 打开 `index.html` 试听约 2 分钟（1024 token @120 BPM）的生成旋律、长旋律重建和自相似矩阵。
 
 - `generated/`：10 条固定 seed 的 WAV/MIDI/Piano Roll。
-- `hierarchical/`：层次化节奏→音高负结果（不作为最终交付，仅对照）。
 - `structure/`：生成样本与真实参考的 bar-level 自相似矩阵。
 - `reconstruction/`：未见 test/OneRepublic 长旋律在 25/50/75/90% 遮盖下的 reference/noisy/prediction。
 - `models/`：长序列重建（渐进式）与生成 checkpoint。

@@ -1,0 +1,25 @@
+{
+  "seed": 2026,
+  "steps": 128,
+  "levels": [
+    0.1,
+    0.25,
+    0.5,
+    0.75,
+    0.9
+  ],
+  "repeats": 3,
+  "split_order": [
+    "val",
+    "test",
+    "onerepublic"
+  ],
+  "mode": "oneshot",
+  "files": {
+    "windows.npz": "5b99a472c06cfbc2abe68af8411f813b76ce8455eb86446644d470e49f23fac6",
+    "windows.jsonl": "0c370225b8be63b5b9b807eb4cc3a9ea8031df184dfcbafd89338b538546072d"
+  },
+  "checkpoint": "ecbcd697386465b75e5b8cb414371115f8652bb34920e84c1904eb38703041ea",
+  "model": "runs\\personal_01\\rec_1024",
+  "config": "4889cbd6d59249dfd09a5afea616fc0e5f9ed5a647ab2ead1d63926025f93cec"
+}

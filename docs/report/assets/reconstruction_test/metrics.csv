@@ -1,0 +1,5 @@
+split,level,j,window_id,title,artist,folder,hidden,pitch_acc,token_acc,note_f1
+test,0.25,1,2024_4#336,I Had Some Help,Post Malone feat. Morgan Wallen,test/level25/01,247,0.6363636363636364,0.8178137651821862,0.5868263473053892
+test,0.5,1,2024_4#336,I Had Some Help,Post Malone feat. Morgan Wallen,test/level50/01,492,0.564625850340136,0.7723577235772358,0.5045592705167173
+test,0.75,1,2024_4#336,I Had Some Help,Post Malone feat. Morgan Wallen,test/level75/01,780,0.3793103448275862,0.6846153846153846,0.33333333333333337
+test,0.9,1,2024_4#336,I Had Some Help,Post Malone feat. Morgan Wallen,test/level90/01,920,0.2508833922261484,0.5271739130434783,0.20913107511045653

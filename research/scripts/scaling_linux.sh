@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# scaling 实验流程（图8 / fig08 的数据来源）—— 多卡并行版
+# scaling 实验流程（报告 fig14–fig16 / fig14_scaling、fig15_scaling_curves、fig16_scaling_flops 的数据来源）—— 多卡并行版
 #
 # 产出：
 #   research/scaling/data_efficiency.csv   （数据效率：用 12.5/25/50/100% 的训练曲目）
 #   research/scaling/model_width.csv       （模型规模：width = 96/128/192/256）
-#   report_figures_out/fig08_scaling.png   （若仓库根有 report-figure-kit/）
+#   research/scaling/train_curves.csv      （训练曲线簇：每条线 = 一次完整训练，逐 epoch 的
+#                                           固定 mask val pitch CE / token CE，横轴含
+#                                           tokens_seen / steps / flops_est）
+#   research/scaling/train_curves_summary.csv（每个 run 的终点 / 最好值 / 选模 epoch）
+#   docs/report/figures/fig14_scaling.png             （scaling 点图）
+#   docs/report/figures/fig15_scaling_curves.png      （训练曲线簇图）
+#   docs/report/figures/fig16_scaling_flops.png       （宽度簇 x=6ND 算力对比图）
 #
 # 做法（不改任何训练代码）：
 #   1) src/scaling_data.py     从 data/bimmuda_long_1024 按「整首歌」抽训练子集
@@ -19,7 +25,12 @@
 #                                              与训练日志的 _fixed_losses 完全同口径）
 #                              val_pitch_10  = val 10% 遮盖音高起音准确率（one-shot，3 次重复，micro 汇总）
 #                              val_pitch_50 / test_pitch_10 同理
-#   4) src/scaling_collect.py  汇总成 report-figure-kit 表头完全一致的 CSV -> research/scaling/
+#   4) src/scaling_collect.py  汇总 scaling 结果 -> research/scaling/{data_efficiency,model_width}.csv
+#   5) src/scaling_curves.py   从每个 run 的 history.json 生成训练曲线簇
+#                              -> research/scaling/{train_curves,train_curves_summary}.csv
+#   6) docs/report/scripts/plot_report_figures.py
+#                              重画 fig14（scaling 点）、fig15（训练曲线簇）、fig16（宽度簇 x=FLOPs）
+#                              -> docs/report/figures/
 #
 # 训练预算（这次加大到收敛）：
 #   EPOCHS=400（默认）为「全量数据、width 扫描」的训练轮数；对应原项目 1024 直接模型
@@ -231,10 +242,11 @@ if [ "$failed" -gt 0 ]; then
 fi
 
 # ===========================================================================
-# 4. 汇总 CSV + 收敛自检 + 画 fig08
+# 4. 汇总 CSV / 训练曲线 + 收敛自检 + 画 fig08 / fig09 / fig09b
 # ===========================================================================
-step "3/4 汇总 scaling CSV 并做收敛自检"
+step "3/4 汇总 scaling CSV / 训练曲线并做收敛自检"
 "$PY" src/scaling_collect.py --runs runs --out scaling
+"$PY" src/scaling_curves.py --runs runs --out scaling
 
 "$PY" - <<'EOF'
 import json
@@ -255,14 +267,14 @@ for d in sorted(Path("runs").glob("scale_*")):
     print(f"  {d.name}: epochs={ep} best_epoch={se}{flag}")
 EOF
 
-step "4/4 生成 fig08"
-KIT="$REPO_ROOT/report-figure-kit/plot_report_figures.py"
-if [ -f "$KIT" ]; then
-  "$PY" "$KIT" --repo "$REPO_ROOT" --only fig08
-  echo "[完成] 图8 输出：$REPO_ROOT/report_figures_out/fig08_scaling.png"
+step "4/4 生成 fig14 / fig15 / fig16（scaling 曲线）"
+PLOT="$REPO_ROOT/docs/report/scripts/plot_report_figures.py"
+if [ -f "$PLOT" ]; then
+  "$PY" "$PLOT" fig14 fig15 fig16
+  echo "[完成] 配图输出目录：$REPO_ROOT/docs/report/figures"
 else
-  echo "[提醒] 未找到 $KIT；CSV 已写入 $PWD/scaling/，把 report-figure-kit/ 拷到 $REPO_ROOT 后跑 --only fig08"
+  echo "[提醒] 未找到 $PLOT；CSV 已写入 $PWD/scaling/"
 fi
 
 echo
-echo "==== scaling 流程结束：$PWD/scaling/{data_efficiency,model_width}.csv ===="
+echo "==== scaling 流程结束：$PWD/scaling/{data_efficiency,model_width,train_curves,train_curves_summary}.csv ===="

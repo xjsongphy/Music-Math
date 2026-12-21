@@ -1,0 +1,197 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>旋律的扰动与重建｜真实旋律、扩散重建与自主生成 · 旋律研究</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f5f0;color:#162f36;font:16px/1.8 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1040px;margin:auto;padding:30px 4% 75px}header{padding-bottom:14px;border-bottom:1px solid #afc5c2;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:14px}a{color:#00675c;text-underline-offset:4px;text-decoration-thickness:1px;overflow-wrap:anywhere}a:hover{color:#ab481c}h1{font-size:clamp(27px,4vw,42px);line-height:1.32;letter-spacing:-.03em}h2{border-top:1px solid #c1cfcb;color:#075a53;margin:38px 0 12px;padding-top:22px;line-height:1.4}h3,h4{font-size:21px;margin-top:30px;line-height:1.45}strong{color:#084e49}p{margin:14px 0}img{max-width:100%;display:block;margin:auto}pre,code{white-space:pre-wrap;overflow-wrap:anywhere;background:#e5eeeb}pre{padding:12px}aside{border-left:3px solid #108273;background:#e2eee9;padding:12px 17px;margin:20px 0}table{border-collapse:collapse;min-width:100%;background:white;font-size:15px}td,th{border-bottom:1px solid #e2e8e5;text-align:left;padding:8px 11px}th{background:#dcece6;color:#155650}td:first-child,th{white-space:nowrap}.tab{overflow:auto}audio{display:block;height:38px;width:100%;margin:7px 0 15px}.tile{display:block;padding:20px 24px;border-radius:13px;border:1px solid #cddad5;background:white;color:#173537;text-decoration:none}.tile b{font-size:21px;display:block;margin-bottom:8px;color:#00675c}.tile:hover{border-color:#068978}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.main{background:#104f49;color:white}.main b{color:#fff}.main:hover{background:#0d645b;color:#fff}details{border-bottom:1px solid #ccd9d2;padding:8px}summary{cursor:pointer;font-weight:600}small{color:#527074}li{margin-top:6px}nav{display:flex;flex-wrap:wrap;gap:5px 18px}footer{margin-top:35px;color:#516966;font-size:14px}.lead{margin-bottom:28px}.shot{border:1px solid #d5dfd9;border-radius:12px;margin:20px auto}input{border:1px solid #a6bdb4;border-radius:10px;width:100%;font:inherit;padding:10px 16px}@media(max-width:680px){.grid{grid-template-columns:1fr}main{padding:16px}}@media print{header,audio,nav{display:none}body{background:white}h2,h3,h4{break-after:avoid}table,img{break-inside:avoid}}</style><main><header><a href="index.html">音乐与数学　/　E061–E068</a><nav><a href="MELODY_RESULTS.html">研究材料</a><a href="FIGURES.html">统计图</a><a href="LISTENING_GUIDE.html">听感指南</a><a href="05-listening/LISTENING_GUIDE.html">同步听谱</a></nav></header><h1>旋律的扰动与重建｜真实旋律、扩散重建与自主生成</h1>
+<nav><a href="#part0">主要发现</a><a href="#part1">实验设计与生成模型</a><a href="#part2">三个音乐实验</a><a href="#part3">生成模型和采样方式的对照</a><a href="#part4">重建训练与原有三个实验的详细</a><a href="#part5">掩码和局部对照</a><a href="#part6">组内听感分析</a></nav>
+<p><strong>研究报告材料 · 2026 年 12 月 20 日 · 个人分支 <code>study/melody-structure</code></strong></p>
+<p><a href="05-listening/LISTENING_GUIDE.html">同步听谱</a> ｜ <a href="LISTENING_GUIDE.html">听感指南</a> ｜ <a href="FIGURES.html">统计图</a> ｜ <a href="MELODY_STUDY.html">复现说明</a></p>
+<aside><strong>听析选段</strong>　第六节集中展示四组 A/B 对照谱与 8 段音频，每组只选一个例子。整体统计沿用全部实验样本。先听再看谱，组内感受留待试听后填写。</aside>
+<h2 id="part0">主要发现</h2>
+<p><strong>模型能借助重复乐句补音，但很少自发生成同样的长重复。</strong> 50% 遮盖时，保留另一处相同乐句的对应起音，目标音高准确率提高 15.91 个百分点。另从全遮盖生成 32 首旋律，27 首有可比较的四小节片段，其中没有发现逐格完全一致的四小节复现，其余 5 首没有合格片段对。</p>
+<p><strong>峰谷的出现次数相近，跨度却有明显差异。</strong> 真实旋律与生成旋律的三音峰谷占比分别为 31.74% 和 34.33%，差值区间包含零。生成旋律中，进入与离开峰谷的平均音程比原曲大 2.31 个半音。</p>
+<p><strong>揭盖方式影响节奏。</strong> 同一生成网络下，置信度优先和随机揭盖的每拍起音数分别为 0.371 和 0.818。真实旋律为 0.947。随机揭盖改善了平均密度，两种采样均未出现合格的四小节精确复现。以上衡量符号结构，组内听析见第六节。</p>
+<h2 id="part1">一、实验设计与生成模型</h2>
+<p>本材料合并本机 E061–E068 的数据与掩码审计、Markov 对照、重建训练、生成训练、三组比较和采样补充实验。第四、五节保留原有重建和局部对照的明细。图表与音频均随材料包保存，仅供组内课程研究。</p>
+<h3>数据和表示</h3>
+<p>数据来自 <a href="SOURCE.html">BiMMuDa 固定版本</a> 的完整单声部主旋律 MIDI。每拍 4 格，每小节 16 格，0 表示延音，1 表示休止，2 为填充，3 为遮盖，4 至 88 表示 MIDI 音高 24 至 108 的起音。1024 格覆盖 64 小节，120 BPM 下为 128 秒。试听统一使用合成音色，无伴奏，本版音频按听析时间范围剪辑。</p>
+<div class="tab"><table>
+<tr><th>1024 格数据</th><th>训练</th><th>验证</th><th>测试</th><th>OneRepublic 留出</th></tr>
+<tr><td>歌曲数</td><td>187</td><td>24</td><td>21</td><td>2</td></tr>
+<tr><td>窗口数</td><td>484</td><td>59</td><td>49</td><td>5</td></tr>
+</table></div>
+<p>两个训练长度均继承冻结划分，跨集合无相同歌曲编号或艺人标签。训练期使用移调增强。测试与 OneRepublic 不参与选模。OneRepublic 仅作单独示例。</p>
+<h3>为什么另训生成网络</h3>
+<p>设原序列为 x₀，扩散步数 T=128。正向过程中，每格以 t/T 的累计概率被遮盖。网络根据仍然可见的上下文和步数，预测遮盖格原来属于哪个符号。重建时一次取概率最大的符号。自主生成没有可见原曲，必须从全遮盖开始，反复预测和填入符号。</p>
+<div class="tab"><table>
+<tr><th>训练</th><th>初始化</th><th>初始学习率</th><th>轮数 / 选中轮</th><th>训练计时</th></tr>
+<tr><td>512 格重建</td><td>随机初始化</td><td>0.0002</td><td>150 / 114</td><td>11.85 分钟</td></tr>
+<tr><td>1024 格重建</td><td>512 格重建最佳音高权重</td><td>0.00015</td><td>150 / 135</td><td>13.37 分钟</td></tr>
+<tr><td>1024 格生成</td><td>上一行本机渐进重建权重</td><td>0.0002</td><td>250 / 249</td><td>22.23 分钟</td></tr>
+</table></div>
+<p>两种长模型均用 4 层 Hybrid、宽度 192、4 个注意力头、2,594,304 个参数，批量 32，训练种子 2026。生成模型使用本机渐进重建权重热启动，团队脚本原配方从直接训练的 1024 格重建模型热启动。这里保留实际差异。</p>
+<p><a href="src/diffusion.py">训练代码</a> 在被遮盖位置计算加权交叉熵。重建把音高起音权重设为普通符号的 5 倍，步权重 w(t)=max(0,T-t-1)/T。生成取消额外起音权重，步权重改为 0.5+0.5w(t)，使高噪声也得到训练信号。选择依据是固定验证掩码下低、中噪声整体 token 交叉熵的均值。第一轮为 0.52665，第 249 轮为 0.46649。该分数用于选模，不表示听感质量。</p>
+<p><a href="04-generation/fit.png"><img class="shot" alt="生成模型训练及验证曲线" src="04-generation/fit.png"></a></p>
+<p><a href="evidence/selection_token.json">生成模型选模记录</a> ｜ <a href="04-generation/history.csv">训练记录</a> ｜ <a href="04-generation/generation.json">采样参数和校验值</a></p>
+<h3>三组可比指标的取样规则</h3>
+<p>• <strong>真实和重建</strong>取 21 首测试歌各自的第一个窗口。5 首带弱起，依据 MIDI 拍号从首个完整 4/4 小节起取连续 60 小节。复用重建缓存，每档 3 次，同曲先平均，再对歌曲等权。这里度量重建后的整段旋律，包含原本可见的音符。</p>
+<p>• <strong>自主生成</strong>用 <code>best_token.pt</code>，从 1024 个 MASK 开始，128 步按置信度优先揭盖，每步从候选概率最高的 20 个符号中采样，温度为 1。种子 2026000–2026031，全部保留。统计同样取前 60 小节，每首完整输出为 64 小节。生成与原曲没有一一对应关系，不算恢复准确率。</p>
+<p>• <strong>不确定性</strong>按歌曲或种子有放回抽样 2,000 次。重建减真实按同曲配对，生成减真实按两组独立重采样。下表方括号给出 95% 百分位区间，比例的差用百分点，其他用原单位。分母为零记缺失，不填零。各组均值使用各自有效样本，差值仅对有效配对计算，故配对差可能与两列均值之差略有不同。区间不包含不同训练种子的波动，未校正多重比较。</p>
+<h3>遮盖程度与三组结构概览</h3>
+<div class="tab"><table>
+<tr><th>组别</th><th>四小节精确复现</th><th>最高起音 Jaccard 均值</th><th>峰谷占比</th><th>峰谷两侧音程（半音）</th><th>每拍起音数</th><th>拍间起音跨拍率</th></tr>
+<tr><td>原曲</td><td>34.59%</td><td>75.49%</td><td>31.74%</td><td>3.014</td><td>0.947</td><td>31.60%</td></tr>
+<tr><td>10% 重建</td><td>14.85%</td><td>74.60%</td><td>31.96%</td><td>3.067</td><td>0.963</td><td>30.27%</td></tr>
+<tr><td>25% 重建</td><td>4.06%</td><td>72.55%</td><td>31.90%</td><td>3.232</td><td>0.991</td><td>28.31%</td></tr>
+<tr><td>50% 重建</td><td>0.06%</td><td>70.96%</td><td>34.01%</td><td>3.423</td><td>1.072</td><td>23.89%</td></tr>
+<tr><td>75% 重建</td><td>0.06%</td><td>71.86%</td><td>35.73%</td><td>3.921</td><td>1.204</td><td>15.57%</td></tr>
+<tr><td>90% 重建</td><td>0.00%</td><td>72.83%</td><td>36.66%</td><td>4.422</td><td>1.375</td><td>8.30%</td></tr>
+<tr><td>生成</td><td>0.00%</td><td>38.32%</td><td>34.33%</td><td>5.327</td><td>0.371</td><td>52.20%</td></tr>
+</table></div>
+<p><a href="04-generation/summary.csv">均值、区间、有效样本量</a> ｜ <a href="04-generation/contrasts.csv">全部组间差</a> ｜ <a href="04-generation/units.csv">逐曲和逐种子表</a> ｜ <a href="04-generation/measurements.csv">逐次结果及分母</a></p>
+<h2 id="part2">二、三个音乐实验</h2>
+<h3>1. 其他乐句能否帮助补音？重建和生成中还会出现重复吗？</h3>
+<p>旧实验通过交换遮盖位置，检验另一处相同乐句能否提高目标音高恢复率。本次在各段音乐内部另找重复。每小节起点取连续 4 小节，每小节至少一个起音。只对有更早、互不重叠的合格参照片段的目标计分。滑窗目标可以互相重叠，因此以曲为统计单位。此处不要求恰好出现两次。</p>
+<p>精确复现要求 64 格编码相同。起音节奏复现只要求 64 格的起音位置相同。把两段的起音位置组成集合 A,B，相似度 J=|A∩ B|/|A∪ B|，每个目标取候选中的最大值，再求曲内均值。比较的是音符起点，未完整衡量时值或移调后的旋律相似度。</p>
+<div class="tab"><table>
+<tr><th>结构指标</th><th>真实</th><th>50% 重建</th><th>自主生成</th><th>重建减真实</th><th>生成减真实</th></tr>
+<tr><td>四小节精确复现</td><td>34.59%</td><td>0.06%</td><td>0.00%</td><td>-34.53 [-44.59, -26.07]</td><td>-34.59 [-44.14, -25.99]</td></tr>
+<tr><td>四小节起音节奏复现</td><td>40.14%</td><td>5.20%</td><td>0.40%</td><td>-34.95 [-45.43, -25.78]</td><td>-39.74 [-51.05, -28.99]</td></tr>
+<tr><td>最高起音 Jaccard 均值</td><td>75.49%</td><td>70.96%</td><td>38.32%</td><td>-4.53 [-7.75, -1.43]</td><td>-37.17 [-45.20, -28.75]</td></tr>
+</table></div>
+<p><a href="04-generation/motif.png"><img class="shot" alt="四小节动机" src="04-generation/motif.png"></a></p>
+<p><strong>解释。</strong> 保留重复上下文有助于补出单个音，整句精确重复却要求 64 格全部一致，任意一次音高或时值变化都足以打破它。50% 重建仍有 70.96% 的平均最高起音相似度，精确复现仅为 0.06%。较高噪声下相似度没有持续下降，起音变密也可能增加集合交叠，不宜直接解释为乐句恢复更好。</p>
+<p>生成曲合格片段少，平均每个目标的候选数为 8.77，原曲为 17.88。仅考察有至少 4 个历史候选的目标，统一取最近 4 个时，原曲、重建和生成的均值为 57.13%、59.95%、37.85%。生成组此时有 23 首可测，差异仍存在，但候选密度和曲目构成尚未完全控制。<a href="04-generation/motif_sites.csv">逐位置记录</a></p>
+<p><strong>对应听析</strong>　第六节第 1 组对照两次乐句的起音和落音。两句保留相同节奏时，哪些音高变化仍会破坏精确重复？</p>
+<h3>2. 局部旋律有多少转折？转折幅度有多大？</h3>
+<p>按每个版本自身的相邻三个起音计算。相邻两音最多相隔 8 格，排除跨过连续 4 格及以上休止的三音组。先升后降为峰，先降后升为谷，任意一侧音程为零归入含同音。峰谷幅度取两侧音程绝对值的平均数，以半音计。</p>
+<div class="tab"><table>
+<tr><th>结构指标</th><th>真实</th><th>50% 重建</th><th>自主生成</th><th>重建减真实</th><th>生成减真实</th></tr>
+<tr><td>峰谷占比</td><td>31.74%</td><td>34.01%</td><td>34.33%</td><td>+2.27 [-1.27, +6.39]</td><td>+2.59 [-5.58, +11.22]</td></tr>
+<tr><td>含同音占比</td><td>42.46%</td><td>47.92%</td><td>51.91%</td><td>+5.46 [+0.02, +10.04]</td><td>+9.45 [-1.62, +20.65]</td></tr>
+<tr><td>峰谷两侧音程（半音）</td><td>3.014</td><td>3.423</td><td>5.327</td><td>+0.363 [+0.151, +0.600]</td><td>+2.314 [+1.498, +3.144]</td></tr>
+</table></div>
+<p><a href="04-generation/contour.png"><img class="shot" alt="三音轮廓与音程" src="04-generation/contour.png"></a></p>
+<p><strong>解释。</strong> 生成的 32 首中，30 首有有效三音组，28 首有峰谷，真实组有 20 首可计算峰谷幅度。峰谷占比差异的区间跨零，不能据此断言两者等价。生成曲的峰谷跨度更大，说明局部方向相似也可能伴随更大的跳进。</p>
+<p>前期研究中，原曲已知峰谷的中心音平均向内偏 1.34 个半音。本表中重建后峰谷的平均音程反而较大。前一项固定原曲的相邻起音，只考察中心预测。这里重新分组，漏音、新增起音或相邻音的改变都会改变哪些片段属于峰谷。两个量回答不同问题。</p>
+<p><strong>对应听析</strong>　第六节第 2 组固定两侧音，观察 3 秒处的中心音改变怎样使局部波谷消失。</p>
+<h3>3. 起音落在哪里？拍间进入的音会不会延续到下一拍？</h3>
+<p>每拍 4 格，小节内相位从 0 到 15。密度为起音数除以 240 拍。拍间起音指未落在四分音符拍头的起音。跨拍率以能观察到下一拍头的拍间起音为分母，若该音一直延续到下一拍头就计入分子。这只覆盖切分现象的一种形式。前期实验的跨拍保持率以原曲中已经跨拍且被扰动的事件为分母，二者不可混用。</p>
+<div class="tab"><table>
+<tr><th>结构指标</th><th>真实</th><th>50% 重建</th><th>自主生成</th><th>重建减真实</th><th>生成减真实</th></tr>
+<tr><td>每拍起音数</td><td>0.947</td><td>1.072</td><td>0.371</td><td>+0.125 [+0.094, +0.162]</td><td>-0.576 [-0.771, -0.392]</td></tr>
+<tr><td>拍间起音占比</td><td>55.31%</td><td>55.36%</td><td>47.55%</td><td>+0.04 [-0.66, +0.74]</td><td>-7.76 [-14.51, -0.37]</td></tr>
+<tr><td>拍间起音跨拍率</td><td>31.60%</td><td>23.89%</td><td>52.20%</td><td>-7.70 [-10.33, -5.37]</td><td>+20.61 [+7.09, +32.88]</td></tr>
+<tr><td>休止格占比</td><td>39.58%</td><td>39.10%</td><td>44.30%</td><td>-0.48 [-0.78, -0.21]</td><td>+4.71 [-2.32, +12.10]</td></tr>
+</table></div>
+<p><a href="04-generation/rhythm.png"><img class="shot" alt="节拍位置与跨拍延音" src="04-generation/rhythm.png"></a></p>
+<p><strong>解释。</strong> 原曲和重建仍常在偶数格起音。生成曲同样有这一倾向，但整体密度更低。较少的新起音意味着已有音符有更多机会保持到下一拍。不能只凭跨拍率高就说切分更自然。原曲、50% 重建、生成的起音相位分布熵分别为 3.223、3.217、2.865 比特，生成的起音位置更集中。这里的熵是 16 个相位在全部起音中所占份额的香农熵。</p>
+<p><strong>对应听析</strong>　第六节第 3 组对照第 4 秒的新起音与延音，检查小节线上一次符号替换怎样改变后续时值。</p>
+<h2 id="part3">三、生成模型和采样方式的对照</h2>
+<p><strong>固定采样方式，更换权重。</strong> 相同 32 个种子、温度、top-k 和置信度揭盖下，旧重建网络从全遮盖出发，前 60 小节平均每拍 3.253 次起音。生成专用网络为 0.371，配对差为 −2.882 [−3.138, −2.562]。结果从过密转向偏稀。两个训练阶段同时改变了步权重、起音权重、训练轮次和选模依据，不能单独归因于某一项。</p>
+<p><strong>固定权重，更换揭盖方式。</strong> 观察到偏稀后，另做探索性对照。主实验每步优先填入模型最有把握的位置，补充实验让仍被遮盖的每格在第 t 步以 1/t 的概率揭盖。两者都从预测分布抽取符号，同一批种子全数保留。下表差值为随机揭盖减置信度优先，按共有种子配对，不能把两批当成 64 个独立种子。</p>
+<div class="tab"><table>
+<tr><th>指标</th><th>置信度优先</th><th>随机揭盖</th><th>有效配对</th><th>差值及 95% 区间</th></tr>
+<tr><td>每拍起音数</td><td>0.371</td><td>0.818</td><td>32</td><td>+0.448 [+0.319, +0.562]</td></tr>
+<tr><td>拍间起音跨拍率</td><td>52.20%</td><td>24.78%</td><td>32</td><td>-27.42 [-35.97, -18.20]</td></tr>
+<tr><td>峰谷两侧音程（半音）</td><td>5.327</td><td>3.857</td><td>28</td><td>-1.463 [-2.249, -0.712]</td></tr>
+<tr><td>最高起音 Jaccard 均值</td><td>38.32%</td><td>42.30%</td><td>27</td><td>+4.22 [-2.72, +10.57]</td></tr>
+<tr><td>四小节精确复现</td><td>0.00%</td><td>0.00%</td><td>27</td><td>0.00 [0.00, 0.00]</td></tr>
+</table></div>
+<p><a href="04-generation/random_reveal/samplers.png"><img class="shot" alt="同一种子两种采样" src="04-generation/random_reveal/samplers.png"></a></p>
+<p>随机揭盖的密度、跨拍率和峰谷音程均值更接近真实组。两种采样的四小节精确复现率都为零，未观察到长重复改善。零事件的经验重采样区间退化为零，不能证明总体概率为零。优先填入高置信度位置可能较早固定了延音和休止，而随后采样又受这些符号约束。这是待验证的机制解释，本次没有把每步的符号选择作为独立干预。主结果始终使用原定方案。</p>
+<p><a href="04-generation/random_reveal/comparison.csv">配对统计</a> ｜ <a href="04-generation/random_reveal/per_seed.csv">逐种子结果</a>　·　第六节第 4 组试听种子 2026001 的两种揭盖结果。</p>
+<h3>质量检查与限制</h3>
+<p>• 主实验 32 首完整生成旋律分别有 18–254 个起音。没有全休止、单一音高、样本间完全相同或与 484 个训练窗口逐格完全相同的序列。与训练窗口比较音程和时值六元组集合的最大 Jaccard，生成组均值为 0.00154。这些检查不能证明不存在局部记忆或改写。<a href="04-generation/sample_audit.csv">逐样本审计</a></p>
+<p>• 主实验 32,768 格原始输出中有 898 个无起音可继承的延音，补充实验有 130 个。两批均没有残留 MASK 或 PAD。对完整窗口先将孤立延音视为休止，再裁切统计。试听和统计采用同一修复规则，原始数组在本地完整实验中保留为 <code>generated.npz</code>。</p>
+<p>• 所有重建和生成来自单次模型训练链。种子重采样刻画固定网络下的变化。平均值接近真实组不代表旋律自然，也不能说明风格或听感相同。四组谱例按音乐现象选取，仅用来说明具体变化。</p>
+<p>• 使用项目的 <a href="src/diffusion.py">网络和扩散实现</a>、<a href="src/melody_generate.py">采样</a>、<a href="src/melody_groups.py">结构指标</a>、<a href="src/melody_gallery.py">乐谱和音频导出</a> 与 <a href="src/melody_sampler_check.py">补充采样</a>。</p>
+<h2 id="part4">四、重建训练与原有三个实验的详细结果（12 月 19 日）</h2>
+<p><a href="03-reconstruction/learning.png">训练曲线</a> ｜ <a href="evidence/summary.csv">原始评估</a> ｜ <a href="03-reconstruction/test/recon_contrasts.csv">逐曲配对差</a> ｜ <a href="MELODY_STUDY.html">复现步骤</a></p>
+<p>本机 RTX 4060 Laptop 使用 BiMMuDa 完成一次独立训练，未使用队友的模型文件。512 格阶段从随机权重训练 150 轮，选中第 114 轮。1024 格阶段从该权重再训练 150 轮，选中第 135 轮。训练计时分别为 11.85 与 13.37 分钟。网络沿用 Hybrid，最终有 2,594,304 个参数。两阶段的固定验证音高交叉熵选模分数分别为 1.47031 和 1.21138，验证窗口不同，不能以此差值推断长度效应。重建模型见<a href="evidence/selection_pitch.json">选模记录</a>，校验值见 <a href="03-reconstruction/settings.json">settings.json</a>。</p>
+<h3>常规重建</h3>
+<p><a href="03-reconstruction/learning.png"><img class="shot" alt="重建学习曲线" src="03-reconstruction/learning.png"></a></p>
+<p><a href="03-reconstruction/benchmark.png"><img class="shot" alt="全窗重建评估" src="03-reconstruction/benchmark.png"></a></p>
+<p>测试集 21 首，49 个窗口。每档独立随机遮盖 3 次，按遮盖位置汇总。音高准确率要求在原起音格重建出完全相同的音高。音符 F1 允许一个十六分音符的起音偏差，音高仍须一致。该评估一次预测全部隐藏位置。只用验证集选模，三个实验均用同一份权重。</p>
+<div class="tab"><table>
+<tr><th>遮盖率</th><th>测试音高准确率</th><th>测试 token 准确率</th><th>测试音符 F1</th><th>OneRepublic 音高准确率</th></tr>
+<tr><td>10%</td><td>74.68%</td><td>88.54%</td><td>0.690</td><td>86.45%</td></tr>
+<tr><td>25%</td><td>67.56%</td><td>85.18%</td><td>0.621</td><td>74.93%</td></tr>
+<tr><td>50%</td><td>54.16%</td><td>78.37%</td><td>0.492</td><td>65.54%</td></tr>
+<tr><td>75%</td><td>38.17%</td><td>68.19%</td><td>0.347</td><td>42.41%</td></tr>
+<tr><td>90%</td><td>26.40%</td><td>55.26%</td><td>0.240</td><td>27.33%</td></tr>
+</table></div>
+<h3>音乐结构</h3>
+<p>以下为去除窗口重叠后按歌曲等权的测试结果。配对差只纳入两组都有数据的歌曲，95% 区间来自按歌曲重采样 2,000 次。区间不反映跨训练种子的方差，未作多重比较校正。</p>
+<p>1. <a href="03-reconstruction/test/recon_motif.png">重复动机</a>。21 首中有 95 对相同的四小节乐句。保持目标掩码、全窗遮盖数不变，在相同乐句与另一段对照乐句的对应起音之间交换遮盖。50% 遮盖时，保留重复线索、随机交换、遮住重复线索的目标音高准确率为 66.05%、58.83%、50.15%。保留减遮住为 +15.91 个百分点，区间为 [+12.39, +19.23]，真值平均对数概率增加 0.498。25% 与 75% 时的增益分别为 +18.15、+15.41 个百分点。一阶 Markov 对照在相同掩码下三档差均为零。双向网络可利用远处未被遮住的重复音符来缩小候选范围。这是交换可见信息的净效果，不能由此判定某个注意力头学会了复制。</p>
+<p>2. <a href="03-reconstruction/test/recon_turns.png">旋律转折</a>。50% 遮盖时选取中心起音隐藏、相邻两音可见的三音组。763 条峰谷观测中有 718 条在中心预测出起音。峰谷类型保持率为 55.41%，连续上行或下行的方向保持率为 65.98%。只对两类都有数据的 20 首作配对，差为 −9.37 个百分点，区间 [−17.17, −2.63]。预测出中心起音时，波峰向下、波谷向上记正值，平均向内偏 1.34 个半音。两侧音高相近时，逐格取最大概率可能压低转折幅度。按音程分层后各层保持率差区间均跨零，无法排除音程构成的影响。</p>
+<p>3. <a href="03-reconstruction/test/recon_grid.png">节拍</a> 和 <a href="03-reconstruction/test/recon_sync.csv">跨拍延音</a>。50% 遮盖时第一、三拍与第二、四拍拍头的起音 F1 为 81.75% 和 82.72%，差值区间为 [−5.51, +3.24] 个百分点，没有明确强拍优势。拍间起音一直保持到下一拍，且这一段至少一格被遮时，10%、50%、90% 三档的节奏保持率分别为 73.66%、55.16%、14.75%。50% 时有 38.38% 提前截断、6.46% 漏掉起音。连续延音需要多个位置配合，单格判断正确并不保证时值完整。该指标不要求音高相同，各档受扰事件集合也有变化。</p>
+<h3>掩码复核</h3>
+<p>• 已核对三个集合的逐档 token 和音高准确率与原评估程序一致。普通与配对掩码均与 Markov 对照逐元素相同。已检查 1,695 个普通遮盖窗口、5,229 个配对三元组。</p>
+<h2 id="part5">五、数据、掩码和局部对照（12 月 19 日）</h2>
+<p><a href="02-markov/test/recon_contrasts.csv">测试集逐曲配对差</a> ｜ <a href="MELODY_STUDY.html">实验步骤</a></p>
+<p>数据与 Markov 对照使用同一套测试窗口和掩码，作为重建训练前的参照。</p>
+<h3>数据与前向遮盖</h3>
+<div class="tab"><table>
+<tr><th>集合</th><th>歌曲 / 窗口</th><th>四小节配对</th><th>波峰 / 波谷</th><th>跨拍延音</th></tr>
+<tr><td>验证</td><td>24 / 59</td><td>81</td><td>1136 / 967</td><td>1154</td></tr>
+<tr><td>测试</td><td>21 / 49</td><td>95</td><td>989 / 948</td><td>1000</td></tr>
+<tr><td>OneRepublic</td><td>2 / 5</td><td>12</td><td>163 / 166</td><td>79</td></tr>
+</table></div>
+<p>测试集有 5 首曲目带 1 至 3 拍弱起，按拍号事件重设分析小节位置。验证集的 You're Beautiful 中途多次进入 2/4，节拍和重复乐句统计只含其余 23 首，转折分析仍为 24 首。未重切模型窗口。四小节配对指符合本次干预要求的一对 A 与 A′，与原先的四小节重复率有不同分母。</p>
+<p>测试集去重后共 7,006 个起音。50% 遮盖时，1,937 个局部极值中每次理论可用 242.125 个，实测 260、255、248 个。90% 遮盖时仅余 14、14、10 个。两侧必须可见的条件压低了高噪声下的样本量。三个重复共用同一组歌曲，不是独立样本。数据见 <a href="01-data/test/mask_expectation.csv">mask_expectation.csv</a>。</p>
+<h3>Markov 参照结果</h3>
+<p>同一组预先固定的掩码，测试集按歌曲等权，主档为 50%。一阶模型只根据最近的两侧可见 token 推断缺口，提供不具有显式远程记忆的局部参照。</p>
+<p>• <a href="02-markov/test/recon_motif.csv">四小节动机</a> 的 1,653 个配对评分位置在三组中逐曲平均音高准确率均约 0.377%，保留减破坏为 0 个百分点。三档均未观察到准确率差异。该参照的低起音召回也可能导致地板效应。</p>
+<p>• <a href="02-markov/test/recon_turns.csv">旋律转折</a> 在 763 个合格峰谷观测中，只有 12 个在中心格预测出了起音。逐曲平均漏起音率为 98.64%。不能从剩余极少数音符推断系统性的平滑方向。</p>
+<p>• <a href="02-markov/test/recon_grid.csv">节拍</a> 的第一、三拍拍头起音 F1 为 5.50%，第二、四拍为 5.63%。逐曲差为 −0.13 个百分点，按曲重采样的 95% 区间约为 [−4.89, 4.64] 个百分点。<a href="02-markov/test/recon_sync.csv">受扰动跨拍延音</a> 的保持率为 41.48%。此处可能保留了原始起音而只遮住了延音，不能解释为恢复了 41.48% 的音高。</p>
+<p>对照程序使用一阶转移矩阵的条件众数，没有利用乐句匹配标签。短窗旧版评估采用后向随机采样，两者不能直接横比。同一批事件的本机自训结果见本页上方。</p>
+<h3>验收记录</h3>
+<p>• Python 3.11.18、uv 0.14.0、torch 2.14.1+cu126、Verovio 6.4.1，RTX 4060 Laptop。项目自检与 13 项新增测试通过，47 个安装包通过兼容性检查。使用随机初始化的 Hybrid 对合成输入验证一次预测与原仓库接口一致。反向轨迹使用测试桩核对掩码单调性，未将其作为实验成果。</p>
+<p>• 原曲与 Markov 对照分别核对 1,695 个普通遮盖窗口和 5,229 个配对三元组。两套复用相同输入，计数不可相加作为独立样本。</p>
+<h2 id="part6">六、组内听感分析</h2>
+<p><a href="05-listening/LISTENING_GUIDE.html">组内听析指南与八段音频</a> ｜ <a href="LISTENING_GUIDE.html">文字版指南</a> ｜ <a href="05-listening/manifest.csv">音频来源和时间</a></p>
+<p>小组成员通过重听、哼唱和跟拍，对四对选定的短句作定性分析。前三组对照同一段原曲与 50% 遮盖后的重建，分别关注重复乐句的首尾、三音波谷和跨小节延音。第四组对照同一生成模型、同一种子的两种揭盖方式，讨论音符疏密、停顿和连贯性。分析时区分可从 MIDI 核实的变化与成员实际听感。听感部分待组内讨论后按时间点补充，结论仅限这些片段。</p>
+<h3>四组听析对照谱与变化原因</h3>
+<p><strong>读谱方法</strong>　青绿色标出对照音或节奏参照，橙色标出重点比较的位置。颜色不代表对错。谱上带 s 的数字从短音频开头计秒，说明文字中的音高用 MIDI 编号。同音之间的弧线表示延长，只在第一个符头起音。小节号沿用来源片段，统一为 4/4 拍、120 BPM。</p>
+<p>每图上半为 A，下半为 B。可在<a href="05-listening/LISTENING_GUIDE.html">离线跟谱指南</a>中播放并定位。谱面记录剪辑范围内的音符，片尾按剪辑点截断。</p>
+<p><strong>分析依据。</strong> 前三组保存了同一模型在第 1 次 50% 遮盖下的<a href="evidence/score_predictions.csv">逐格预测记录</a>。扩散模型先看到剩余的上下文，再<a href="src/melody_denoise.py">一次预测所有缺失格</a>，每格取分数最高的符号。可见的音符直接保留。下文的概率是这次输入下模型给候选符号的 softmax 分数，不能当作实际正确率。第四组从全遮盖开始，经过 128 步逐渐填入符号。</p>
+<p><strong>怎样比较个例与总体。</strong> 谱例用来定位具体变化。总体重建统计对 21 首测试歌按曲等权，采样对照用 32 对相同种子。方括号为 95% 重采样区间。四组都由研究者选取，无法据此估计这些现象发生的频率。</p>
+<h4>谱例 1　重复动机 · 《Auf Wiederseh’n Sweetheart》</h4>
+<p><a href="05-listening/clips/Q1_A.flac">听 Q1_A · 原曲</a>　｜　<a href="05-listening/clips/Q1_B.flac">听 Q1_B · 重建</a></p>
+<small>Q1_A</small><audio controls preload="none" src="05-listening/clips/Q1_A.flac"></audio>
+<small>Q1_B</small><audio controls preload="none" src="05-listening/clips/Q1_B.flac"></audio>
+<p><a href="05-listening/scores/Q1_AB.svg"><img class="shot" alt="谱例 1 · 重复动机 A/B 对照谱" src="05-listening/scores/Q1_AB.svg"></a></p>
+<p><strong>音乐规律｜节奏相同，旋律如何变化？</strong> 原曲 A 的两句完全重复。重建 B 的两句仍在相同的 8 个位置起音，时值和休止也相同，但后句首音由 68 降为 63，接下来的 68 把原先的同音再奏变成上行纯四度。句尾由 60 → 58 → 56 变为 60 → 60 → 58，原本连续两次下行变成先重复、再下行。首尾变化方向相反，因此无法用整句移调解释。对两句逐格比较，起音集合的 Jaccard 相似度为 1，64 格中有 61 格相同，按精确复现标准仍计为 0。</p>
+<p><strong>扩散模型｜为什么起音对了，音高却会分开？</strong> 在第 9 秒，后句首音被遮盖，前句第 1 秒的 68 仍然可见。模型分给全部起音符号的概率合计为 97.62%，但其中 63 得到 35.39%，原音 68 只有 7.14%。这说明模型对“此处要起音”的判断较集中，对“起哪个音”的判断更分散。一次预测允许远处同一句提供线索，却没有要求两句逐格相同的约束。</p>
+<p><strong>与统计结果对照。</strong> <a href="03-reconstruction/test/recon_motif.png">交换遮盖位置的实验</a>中，保留重复线索使目标音高准确率平均提高 15.91 个百分点 [12.39, 19.23]，单个音仍可能填错。全曲统计中，四小节精确复现率由 34.59% 降至 0.06%，最高起音 Jaccard 的均值只从 75.49% 降至 70.96%。本例展示了两个指标为何会分开变化，不能据此推断所有重建都保留了完整节奏。</p>
+<p><strong>组内听感待填</strong>　1 秒与 9 秒的开头、两次句尾的辨认依据　＿＿＿＿＿＿＿＿</p>
+<h4>谱例 2　旋律轮廓 · 《He’s So Fine》</h4>
+<p><a href="05-listening/clips/Q2_A.flac">听 Q2_A · 重建</a>　｜　<a href="05-listening/clips/Q2_B.flac">听 Q2_B · 原曲</a></p>
+<small>Q2_A</small><audio controls preload="none" src="05-listening/clips/Q2_A.flac"></audio>
+<small>Q2_B</small><audio controls preload="none" src="05-listening/clips/Q2_B.flac"></audio>
+<p><a href="05-listening/scores/Q2_AB.svg"><img class="shot" alt="谱例 2 · 旋律轮廓 A/B 对照谱" src="05-listening/scores/Q2_AB.svg"></a></p>
+<p><strong>音乐规律｜三次起音相同，波谷为何消失？</strong> 2.75、3.00、3.25 秒的起音等距。原曲 B 的 59 → 57 → 59 先下行一个全音再回到原位，形成下邻音型。重建 A 的 59 → 59 → 59 保留了三次发音，两侧音程从 −2、+2 半音变为 0、0。两版只差 44 格中的一格，按三音轮廓分类却从“谷”变为“含同音”。这里改变的是旋律方向，节奏和时值均保留。</p>
+<p><strong>扩散模型｜两侧同音提供了什么线索？</strong> 掩码记录显示，两侧的 59 都可见，中心的 57 被遮盖。模型在中心格给 59 的概率为 85.84%，给原音 57 的概率为 3.07%。重复邻近音高符合上下文的一种补法，逐格取最大值就选中了它。训练目标按格奖励符号预测，没有单独要求保留“先降后升”这一组三音关系。仅凭本例还无法把选择 59 的原因完全归于左右邻音。</p>
+<p><strong>与统计结果对照。</strong> <a href="03-reconstruction/test/recon_turns.png">固定原曲三音位置</a>时，50% 遮盖下峰谷类型保持率为 55.41%。在中心仍预测出起音的样本中，峰谷平均向内偏移 1.34 个半音，本例向内偏移 2 个半音。若改为在重建曲中重新寻找所有三音组，峰谷占比由 31.74% 变为 34.01%，配对差为 +2.27 个百分点 [−1.27, +6.39]。原来的波谷可能消失，其他位置也可能出现新峰谷，所以不能从这一处推出整曲普遍变平。</p>
+<p><strong>组内听感待填</strong>　3 秒处两版的起伏与整句自然度　＿＿＿＿＿＿＿＿</p>
+<h4>谱例 3　跨小节延音 · 《Bridge Over Troubled Water》</h4>
+<p><a href="05-listening/clips/Q3_A.flac">听 Q3_A · 重建</a>　｜　<a href="05-listening/clips/Q3_B.flac">听 Q3_B · 原曲</a></p>
+<small>Q3_A</small><audio controls preload="none" src="05-listening/clips/Q3_A.flac"></audio>
+<small>Q3_B</small><audio controls preload="none" src="05-listening/clips/Q3_B.flac"></audio>
+<p><a href="05-listening/scores/Q3_AB.svg"><img class="shot" alt="谱例 3 · 跨小节延音 A/B 对照谱" src="05-listening/scores/Q3_AB.svg"></a></p>
+<p><strong>音乐规律｜小节线上的一次起音改变了什么？</strong> 前两秒为预备拍。原曲 B 的 58 在 3.75 秒、即上一小节最后半拍进入，跨过 4 秒的下一小节首拍，一直保持到 5.50 秒。这个音从弱拍位延续到强拍位，形成切分式的节奏关系。重建 A 把原来的 1.75 秒长音拆成 0.25 秒的 58 和 1.50 秒的 60。首拍多了一次起音，旋律也上行了一个全音。两处变化同时发生，无法单独分离音高和节奏的听感效应。</p>
+<p><strong>扩散模型｜一格差异为何影响后续三拍？</strong> 3.75 秒的起音 58 可见，4 秒处的延音符号 HOLD 被遮盖。模型给新起音 60 的概率为 35.22%，给 HOLD 的概率为 31.80%，两者仅差 3.42 个百分点。取最大值后，60 替代了 HOLD。后续 11 格的延音符号都与原曲相同，但它们只表示“延续最近的起音”，因此延续的音高也跟着变成 60，直至 5.50 秒。这解释了为何只错一格，实际音高却连续改变了 1.50 秒。</p>
+<p><strong>与统计结果对照。</strong> <a href="03-reconstruction/test/recon_sync.csv">原曲跨拍事件受扰后</a>，50% 遮盖下有 55.16% 保持跨拍、38.38% 提前截断、6.46% 漏掉起音，本例属于提前截断。另按每个版本自身的拍间起音统计，拍间起音占比接近不变（55.31% 与 55.36%），能跨到下一拍的比例却从 31.60% 降至 23.89%。两组结果共同提示要区分“何时开始”和“保持多久”。现有强弱拍拍头起音 F1 的差值区间包含零，单凭本例不能断定模型偏好强拍。</p>
+<p><strong>组内听感待填</strong>　4 秒首拍的突出程度与跨小节连贯性　＿＿＿＿＿＿＿＿</p>
+<h4>谱例 4　生成旋律的疏密与停顿 · 种子 2026001</h4>
+<p><a href="05-listening/clips/Q4_A.flac">听 Q4_A · 自主生成 · 置信度优先</a>　｜　<a href="05-listening/clips/Q4_B.flac">听 Q4_B · 自主生成 · 随机揭盖</a></p>
+<small>Q4_A</small><audio controls preload="none" src="05-listening/clips/Q4_A.flac"></audio>
+<small>Q4_B</small><audio controls preload="none" src="05-listening/clips/Q4_B.flac"></audio>
+<p><a href="05-listening/scores/Q4_AB.svg"><img class="shot" alt="谱例 4 · 生成旋律的疏密与停顿 A/B 对照谱" src="05-listening/scores/Q4_AB.svg"></a></p>
+<p><strong>音乐规律｜起音越密，空白就越少吗？</strong> 第 58–61 小节共 16 拍。A 在 2–3.75 秒连续休止，6–8 秒保持长音。B 在开头 2.5 秒内把同一音高 65 起奏了 6 次，随后在 3.25、3.375、3.50 秒连续起音。按<a href="evidence/score_generation.csv">实际播放的 64 格</a>统计，B 的起音更多，累计休止也更长。</p>
+<div class="tab"><table>
+<tr><th>生成片段</th><th>起音数</th><th>每拍起音数</th><th>延音格</th><th>累计休止</th><th>最长连续休止</th></tr>
+<tr><td>A 置信度优先</td><td>7</td><td>0.4375</td><td>43</td><td>1.75 秒</td><td>1.75 秒</td></tr>
+<tr><td>B 随机揭盖</td><td>12</td><td>0.7500</td><td>30</td><td>2.75 秒</td><td>1.00 秒</td></tr>
+</table></div>
+<p>B 比 A 少了 13 个延音格，多出 5 个起音格和 8 个休止格。A 的空白集中在一处，B 的空白分成三处。由此可以把起音密度、声音持续时间和停顿分布分开讨论。表中按渲染前的有效编码计数，A 在 2.125 秒有一格没有前音可延续的 HOLD，按<a href="src/melody_generate.py">统一处理规则</a>转为休止。</p>
+<p><strong>扩散模型｜为什么同一种子会得到不同的节奏？</strong> 两版固定生成权重、温度和前 20 个候选符号的采样设置。<a href="src/diffusion.py">反向采样</a>时，A 优先填入最大候选概率较高的位置，B 让每个未填位置在第 t 步以 1/t 的概率揭盖。两版均随机抽取符号，已填入的位置随后固定，并参与下一步预测。如果 A 较早固定了一串延音或休止，后续可安排起音的位置就会减少。这是可能的生成路径，现有记录没有逐步验证这些符号的揭盖先后。同一种子也不能保证两版抽到相同的符号。</p>
+<p><strong>与统计结果对照。</strong> <a href="04-generation/random_reveal/comparison.csv">32 对种子的前 60 小节</a>中，A、B 平均每拍起音数分别为 0.371 和 0.818，配对差为 +0.448 [0.319, 0.562]。拍间起音跨拍率从 52.20% 降至 24.78%，休止格占比的差却只有 +2.06 个百分点 [−2.73, +7.04]。较可靠的差别在于起音密度和跨拍延续，现有数据不足以确定总体休止占比的变化方向。统计窗口止于第 60 小节，试听还包含第 61 小节，两者分开计量。</p>
+<p><strong>组内听感待填</strong>　同音反复、停顿分布与乐句连贯性　＿＿＿＿＿＿＿＿</p><footer>组内课程研究　·　BiMMuDa　/　120 BPM　/　4 拍子　　<a href="SOURCE.html">来源与数据说明</a></footer></main><script>document.addEventListener('play',e=>{if(e.target.tagName==='AUDIO')for(const b of document.querySelectorAll('audio'))if(b!==e.target)b.pause()},true)</script></html>

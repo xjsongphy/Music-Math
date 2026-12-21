@@ -1,5 +1,0 @@
-width,layers,width_ffn,n_params,val_token_ce,val_pitch_10,val_pitch_50,test_pitch_10
-96,4,384,1200000,,,,,
-128,4,512,1800000,,,,,
-192,4,768,3100000,,,,,
-256,4,1024,4800000,,,,,
