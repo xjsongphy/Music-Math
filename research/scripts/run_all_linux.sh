@@ -151,10 +151,10 @@ if [ "$STAGE" = "all" ] || [ "$STAGE" = "train" ]; then
     --width 192 --layers 4 --heads 4 --lr 2e-4 --pitch-weight 0 --transpose \
     --arch hybrid --reweight mix --max-len 512 --seed 2026
 
-  # 2.5 直接 1024 生成模型（最终生成模型；mix/pw0/250 epochs，从直接 1024 重建模型热启动）
+  # 2.5 直接 1024 生成模型（最终生成模型；mix/pw0/250 epochs，lr 1.5e-4，从直接 1024 重建模型热启动）
   if [ -f runs/long_rec_1024/best_pitch.pt ]; then
     train_if_missing long_gen_1024 --data data/bimmuda_long_1024 --epochs 250 --batch 32 \
-      --width 192 --layers 4 --heads 4 --lr 2e-4 --pitch-weight 0 --transpose \
+      --width 192 --layers 4 --heads 4 --lr 1.5e-4 --pitch-weight 0 --transpose \
       --arch hybrid --reweight mix --max-len 1024 --seed 2026 \
       --init-from runs/long_rec_1024/best_pitch.pt
   else
@@ -195,7 +195,7 @@ if [ "$STAGE" = "all" ] || [ "$STAGE" = "eval" ]; then
     "$PY" src/long_gen.py --data data/bimmuda_long_1024 --model runs/long_gen_1024 \
     --checkpoint best_token.pt --out artifacts/long_gen_final \
     --n 10 --length 1024 --bpm 120 --temperature 1.0 --top-k 20 \
-    --sampler confidence_sample --seed 2026 --export 10 --device cuda
+    --sampler sample --seed 2026 --export 10 --device cuda
 
   # 3.5 各窗口长度生成样本（10 首/长度）
   for L in 64 128 256 512; do

@@ -42,7 +42,7 @@ $PY src/long_eval.py --data data/bimmuda_long_1024 --model runs/long_prog_1024 \
 # 2 分钟生成
 $PY src/long_gen.py --data data/bimmuda_long_1024 --model runs/long_gen_1024 \
   --checkpoint best_token.pt --out artifacts/long_gen_final --n 10 --length 1024 \
-  --temperature 1.0 --top-k 20 --sampler confidence_sample --export 10 --device cuda
+  --temperature 1.0 --top-k 20 --sampler sample --export 10 --device cuda
 # demo
 $PY src/make_long_demo.py --gen artifacts/long_gen_final --hier artifacts/hier_gen_sparse \
   --pack artifacts/long_pack_prog --data data/bimmuda_long_1024 --out ../LONG_DEMO --n-gen 10 --n-real 3
