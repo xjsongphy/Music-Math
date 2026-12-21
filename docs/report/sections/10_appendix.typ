@@ -11,4 +11,6 @@
 
 *试听文件*：全部试听材料集中在 `docs/report/assets/`（索引见 `docs/report/assets/README.md`）：生成样本 `generated_1024/sample{00,03,05,07}.{flac,mid}`；test 重建 `reconstruction_test/level{25,50,75,90}/{reference,noisy,prediction}.{flac,mid}`；Counting Stars 重建 `reconstruction_counting_stars/level{25,50,75,90}/{reference,noisy,prediction}.{flac,mid}`；扰动示例 `perturbation/{A3,B1,D}.flac`（谱例 `perturbation/scores/`）；结构对照音频与谱例 `structure_listening/clips/`、`structure_listening/scores/`。
 
+第 6 节的四组对照可从 #link("https://github.com/xjsongphy/Music-Math/tree/report/docs/report/assets/structure_listening/clips")[#text(fill: heading-blue)[GitHub 试听目录]] 下载。按谱例编号选择同组的两个文件，例如谱例 1 对应 Q1\_A.flac 与 Q1\_B.flac。第 5.3 节的三组音频见 #link("https://github.com/xjsongphy/Music-Math/tree/report/docs/report/assets/perturbation")[#text(fill: heading-blue)[随机扰动试听目录]]。
+
 *软件环境*：Python 3.11、PyTorch 2.14.1（cu126）、NumPy、Matplotlib、soundfile、mido；Typst 0.14.2 与 `@preview/scholia:0.1.0`。
