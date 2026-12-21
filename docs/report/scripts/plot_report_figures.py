@@ -525,133 +525,171 @@ def fig01():
 # Fig 2: denoiser architecture
 # ---------------------------------------------------------------------------
 def fig02():
-    fig, ax = canvas(5.8, 6.6)
+    """Compact architecture schematic; operator order matches HybridDenoiser."""
+    # Local style: keep the architecture legible at the report's text width.
+    fig = plt.figure(figsize=(6.5, 4.2))
+    ax = fig.add_axes([0.02, 0.025, 0.96, 0.95])
+    ax.set(xlim=(0, 156), ylim=(0, 100))
+    ax.axis("off")
+    ink, muted = "#253241", "#5F6C79"
+    local, local_fill = "#357C9B", "#E5F1F5"
+    global_, global_fill = "#A97024", "#FCF1DE"
+    cond, cond_fill = "#78549D", "#F1EAF8"
+    neutral, neutral_fill = "#758392", "#F5F7F9"
 
-    # ================= top: end-to-end tensor flow =========================
-    toks = [44, 0, 0, 1, 40, 0, 0, 39, 0, 0, 1, 1, 40, 0, 0, 0] * 4
-    masked = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0] * 4
-    colors = tok_colors(toks, masked=masked)
-    n = 12
-    y0, y1 = 100.0, 128.0
-    ch = (y1 - y0) / n
+    def txt(x, y, text, size=8.1, color=ink, weight="normal", ha="center"):
+        ax.text(x, y, text, fontsize=size, color=color, fontweight=weight,
+                fontfamily="Liberation Sans", ha=ha, va="center", zorder=7)
 
-    def token_column(x, alpha=1.0):
-        for i in range(n):
-            ax.add_patch(Rectangle((x, y0 + i * ch + 0.16), 6.0, ch - 0.32,
-                                   facecolor=colors[i * 5], edgecolor="none", zorder=3))
-        ax.add_patch(Rectangle((x, y0), 6.0, y1 - y0, facecolor="none", edgecolor=PB_LINE,
-                               linewidth=0.6, zorder=4))
+    def box(x, y, w, h, label, sub=None, fill=neutral_fill, edge=neutral,
+            fs=8.0, subfs=7.0, weight="normal"):
+        ax.add_patch(FancyBboxPatch((x, y), w, h,
+                                  boxstyle="round,pad=0.13,rounding_size=0.7",
+                                  facecolor=fill, edgecolor=edge, linewidth=0.75,
+                                  zorder=4))
+        txt(x+w/2, y+h/2+(1.45 if sub else 0), label, fs, weight=weight)
+        if sub:
+            txt(x+w/2, y+h/2-1.9, sub, subfs, muted)
 
-    token_column(4.0)
-    ptext(ax, 7.0, 131.0, r"$x_t$", size=7.0)
-    ptext(ax, 7.0, 96.0, "$L$ tokens", size=5.4, color=PB_GRAY)
-    parrow(ax, (10.0, 114.0), (13.0, 114.0), lw=0.6, ms=5.0)
+    def arr(x0, y0, x1, y1, color=ink, dashed=False, lw=0.83, z=3):
+        style = (0, (3, 2)) if dashed else "-"
+        ax.add_patch(FancyArrowPatch((x0, y0), (x1, y1), arrowstyle="-|>",
+                                    mutation_scale=7, color=color, linewidth=lw,
+                                    linestyle=style, shrinkA=0, shrinkB=0, zorder=z))
 
-    # four embedding tables, summed
-    for k, lab in enumerate(["token", "position", "bar phase", "step $t$"]):
-        pbox(ax, 14.0, 121.0 - k * 5.6, 9.6, 4.4, lab,
-             fc=PB_COND if k == 3 else PB_NEUTRAL, size=4.8, lw=0.45)
-    ax.plot([25.0, 25.0], [123.2, 103.0], color=PB_LINE, lw=0.5, zorder=3)
-    for k in range(4):
-        ax.plot([23.6, 25.0], [123.2 - k * 5.6, 123.2 - k * 5.6], color=PB_LINE, lw=0.5, zorder=3)
-    op(ax, 27.4, 114.0, r=1.5)
-    parrow(ax, (25.0, 114.0), (25.9, 114.0), lw=0.5, ms=4.0)
-    parrow(ax, (28.9, 114.0), (31.0, 114.0), lw=0.55, ms=4.6)
+    def line(xs, ys, color=ink, dashed=False, lw=0.78):
+        ax.plot(xs, ys, color=color, linewidth=lw,
+                linestyle=(0,(3,2)) if dashed else "-", zorder=2)
 
-    # hidden state as a matrix
-    for r in range(14):
-        for c in range(6):
-            v = 0.20 + 0.55 * ((np.sin(0.8 * c + 0.7 * r) + 1) / 2)
-            ax.add_patch(Rectangle((31.0 + c * 1.7, 100.0 + r * 2.0), 1.6, 1.9,
-                                   facecolor=PB_ONSET, alpha=float(v), edgecolor="none", zorder=3))
-    ax.add_patch(Rectangle((31.0, 100.0), 10.2, 28.0, facecolor="none", edgecolor=PB_LINE,
-                           linewidth=0.6, zorder=4))
-    ptext(ax, 36.0, 96.0, r"$L \times 192$", size=5.6, color=PB_GRAY)
-    parrow(ax, (41.4, 114.0), (45.0, 114.0), lw=0.6, ms=5.0)
+    def plus(x, y):
+        ax.add_patch(Circle((x, y), 1.7, facecolor="white", edgecolor=ink,
+                            linewidth=0.85, zorder=5))
+        txt(x, y, "+", 9.0, weight="bold")
 
-    # denoiser
-    pbox(ax, 45.0, 96.0, 26.0, 34.0, "", fc="white", ec=PB_GRAY, lw=0.6, r=1.2, ls=(0, (3.2, 2.0)))
-    ptext(ax, 58.0, 126.0, "Hybrid denoiser", size=6.2, weight="bold")
-    pbox(ax, 48.0, 114.0, 20.0, 7.0, "conv $\\times$ 3", "L \u00d7 192", fc=PB_FFN, size=5.0)
-    pbox(ax, 48.0, 104.0, 20.0, 7.0, "Transformer $\\times$ 4", "L \u00d7 192", fc=PB_ATT, size=5.0)
-    parrow(ax, (58.0, 114.0), (58.0, 111.2), lw=0.5, ms=4.4)
-    pbox(ax, 72.4, 115.0, 6.4, 5.4, "$t$", fc=PB_COND, ec=PB_LINE, lw=0.5, size=5.6)
-    parrow(ax, (72.4, 117.7), (68.4, 117.7), color="#8B5FBF", lw=0.6, ms=4.6)
-    ptext(ax, 75.6, 122.4, r"$\gamma, \beta$", size=5.0, color="#8B5FBF")
+    def heading(x, title):
+        txt(x, 97.2, title, 9.1, weight="bold", ha="left")
 
-    parrow(ax, (71.0, 114.0), (79.0, 114.0), lw=0.6, ms=5.0)
+    heading(1, "(a) Hybrid denoiser")
+    heading(70, "(b) Dilated conv block")
+    heading(113, "(c) Transformer layer")
+    line([67,67], [5,93], "#D6DCE1", lw=0.65)
+    line([111,111], [5,93], "#D6DCE1", lw=0.65)
 
-    # per-position distribution
-    rng = np.random.default_rng(3)
-    for r in range(6):
-        for c in range(7):
-            v = rng.random()
-            v = 0.15 + 0.85 * v ** 3
-            if c == int(rng.integers(0, 7)):
-                v = 1.0
-            ax.add_patch(Rectangle((80.0 + c * 1.9, 100.0 + r * 4.6), 1.7, 4.2,
-                                   facecolor=PB_ONSET, alpha=0.10 + 0.85 * v,
-                                   edgecolor="none", zorder=3))
-    ax.add_patch(Rectangle((80.0, 100.0), 7 * 1.9 - 0.2, 6 * 4.6 - 0.4,
-                           facecolor="none", edgecolor=PB_HAIR, lw=0.4, zorder=4))
-    ptext(ax, 86.5, 131.0, r"$\hat p_\theta(x_0\,|\,x_t)$", size=6.4)
-    ptext(ax, 86.5, 96.0, "$L \\times 89$", size=5.6, color=PB_GRAY)
+    # (a) Overall network. Tensor dimensions are schematic, not pixel arrays.
+    cx = 31.5
+    txt(cx, 89.6, r"Noisy tokens $x_t$   ($L$)", 8.4, weight="bold")
+    arr(cx, 87.1, cx, 84.4)
+    ax.add_patch(FancyBboxPatch((1.5, 64.0), 60.0, 20.4,
+                                boxstyle="round,pad=0.2,rounding_size=0.8",
+                                facecolor="#FBFCFD", edgecolor="#BAC4CC",
+                                linewidth=0.8, zorder=1))
+    txt(cx, 81.6, "Learned embeddings", 8.0, weight="bold")
+    for x, lab, sub, fc, ec in [
+        (3.5, "Token", "89", neutral_fill, neutral),
+        (17.5, "Position", "1,024", neutral_fill, neutral),
+        (31.5, "Bar phase", "16", neutral_fill, neutral),
+        (45.5, "Step", "129", cond_fill, cond),
+    ]:
+        box(x, 71.4, 12.1, 7.6, lab, sub, fc, ec, fs=7.4, subfs=7.0)
+        line([x+6.05,x+6.05],[71.4,69.0], neutral if lab!="Step" else cond)
+    line([9.55,51.55],[69,69],neutral)
+    arr(cx, 69.0, cx, 67.3)
+    plus(cx, 65.6)
+    arr(cx, 63.9, cx, 58.5)
+    txt(cx-4, 61.2, r"$L\times192$", 7.7, muted, ha="right")
 
-    parrow(ax, (93.4, 114.0), (97.0, 114.0), lw=0.6, ms=5.0)
-    token_column(97.0)
-    ptext(ax, 100.0, 131.0, r"$\hat x_0$", size=7.0)
-    ptext(ax, 100.0, 96.0, "$L$ tokens", size=5.4, color=PB_GRAY)
+    box(6.0, 46.3, 51.0, 12.2, "", 
+        None, local_fill, local, weight="bold")
+    # Ordered dilation chips: the three residual blocks run sequentially.
+    txt(cx, 55.4, "Dilated convolution ×3  (b)", 8.2, local, weight="bold")
+    for j, d in enumerate([1,2,4]):
+        xx=9.0+j*15.5
+        ax.add_patch(FancyBboxPatch((xx,47.6), 12.2,4.8,
+                                    boxstyle="round,pad=0.05,rounding_size=0.4",
+                                    facecolor="white",edgecolor=local,linewidth=0.6,zorder=9))
+        ax.text(xx+6.1,50.0,rf"$d={d}$",fontsize=8.0,color=local,
+                ha="center",va="center",zorder=10)
+        if j < 2:
+            arr(xx+12.4,50.0,xx+15.2,50.0,local,lw=0.65,z=10)
+    line([57.6,64.0,64.0], [75.2,75.2,52.4], cond, dashed=True)
+    arr(64.0,52.4,57.0,52.4,cond,dashed=True)
+    txt(62.5,60.0,r"$e_t$",7.3,cond,ha="right")
 
-    # one dashed connector from the denoiser to its expansion
-    ax.plot([58.0, 58.0], [96.0, 88.0], color=PB_GRAY, lw=0.6, ls=(0, (2.4, 1.8)), zorder=2)
+    arr(cx,46.3,cx,41.7)
+    box(6.0,31.2,51.0,10.5,"Transformer encoder ×4  (c)",
+        "Bidirectional self-attention",global_fill,global_,fs=8.1,subfs=7.5,weight="bold")
+    arr(cx,31.2,cx,26.6)
+    box(6.0,19.1,51.0,7.5,"LayerNorm  →  Linear (192 → 89)",
+        fill=neutral_fill,edge=neutral,fs=8.1)
+    arr(cx,19.1,cx,15.0)
+    txt(cx,12.5,r"Logits $z_\theta(x_t,t)$   ($L\times89$)",8.4,weight="bold")
+    txt(cx,7.6,r"$\hat p_\theta(x_0\mid x_t,t)=\mathrm{softmax}(z_\theta)$",8.0,muted)
 
-    # ================= bottom: the two modules, fully expanded =============
-    pbox(ax, 3.0, 12.0, 110.0, 76.0, "", fc="white", ec=PB_HAIR, lw=0.6, r=1.0)
-    ptext(ax, 7.0, 83.0, "inside the Hybrid denoiser", size=6.4, weight="bold", ha="left")
+    # (b) Residual convolution: Conv1d -> FiLM -> LN -> GELU -> Dropout -> Add.
+    # e_t is the very same learned time embedding used in (a).
+    x = 87.3
+    txt(x,89.0,r"Hidden state $h$",8.1,weight="bold")
+    arr(x,86.4,x,79.8)
+    box(77.5,70.3,19.6,9.5,"Conv1d",r"$k=3,\ d\in\{1,2,4\}$",
+        local_fill,local,fs=8.1,subfs=7.0)
+    arr(x,70.3,x,64.8)
+    box(77.5,54.7,19.6,10.1,"FiLM",r"$(1+\gamma)u+\beta$",
+        cond_fill,cond,fs=8.0,subfs=7.4)
+    txt(103.0,83.0,r"$e_t$",7.8,cond)
+    arr(103.0,81.0,103.0,77.8,cond,dashed=True)
+    box(98.6,69.4,8.8,8.4,"Linear","384",cond_fill,cond,fs=6.8,subfs=6.7)
+    line([103.0,103.0],[69.4,59.6],cond,dashed=True)
+    arr(103.0,59.6,97.1,59.6,cond,dashed=True)
+    txt(102.0,66.9,r"$\gamma,\beta$",7.1,cond,ha="right")
+    arr(x,54.7,x,50.3)
+    box(77.5,43.0,19.6,7.3,"LayerNorm",fill=neutral_fill,edge=neutral,fs=8.0)
+    arr(x,43.0,x,39.0)
+    box(77.5,31.3,19.6,7.7,"GELU → dropout",fill=neutral_fill,edge=neutral,fs=7.0)
+    arr(x,31.3,x,25.7)
+    plus(x,24.0)
+    # Residual bypass, continuing from the input before Conv1d.
+    line([x,72.8,72.8],[83.1,83.1,24.0])
+    arr(72.8,24.0,x-1.7,24.0)
+    arr(x,22.3,x,16.6)
+    txt(x,13.9,r"$h^{\prime}$  ($L\times192$)",8.2,weight="bold")
+    txt(90.2,7.5,"One block per dilation",7.6,muted)
 
-    # ---- residual dilated conv block ----
-    ptext(ax, 7.0, 76.0, "residual dilated conv block  \u00d7 3", size=5.8,
-          weight="bold", color=PB_ONSET, ha="left")
-    pbox(ax, 8.0, 58.0, 21.0, 12.0, "Conv1d", "k = 3, d = 1 / 2 / 4", fc=PB_FFN, size=5.4)
-    parrow(ax, (29.0, 64.0), (32.4, 64.0), lw=0.55, ms=4.6)
-    pbox(ax, 32.4, 58.0, 16.0, 12.0, "FiLM", r"$\gamma(t), \beta(t)$", fc=PB_COND, size=5.4)
-    parrow(ax, (48.4, 64.0), (51.8, 64.0), lw=0.55, ms=4.6)
-    pbox(ax, 51.8, 58.0, 20.0, 12.0, "GELU", "+ LayerNorm", fc=PB_NORM, size=5.4)
-    parrow(ax, (71.8, 64.0), (75.2, 64.0), lw=0.55, ms=4.6)
-    op(ax, 76.8, 64.0, r=1.6)
-    parrow(ax, (3.6, 64.0), (8.0, 64.0), lw=0.55, ms=4.6)
-    ax.plot([5.4, 5.4, 76.8], [64.0, 54.0, 54.0], color=PB_LINE, lw=0.55, zorder=3)
-    ax.plot([76.8, 76.8], [54.0, 62.4], color=PB_LINE, lw=0.55, zorder=3)
-    parrow(ax, (78.4, 64.0), (81.4, 64.0), lw=0.55, ms=4.6)
-    ptext(ax, 86.6, 64.0, r"$L \times 192$", size=5.4, color=PB_GRAY, ha="left")
+    # (c) Explicit pre-norm encoder. Residual addition follows each sublayer.
+    x=134.3
+    txt(x,89.0,r"Hidden state $h$",8.1,weight="bold")
+    arr(x,86.4,x,81.3)
+    box(118.0,74.1,32.6,7.2,"LayerNorm",fill=neutral_fill,edge=neutral,fs=8.0)
+    arr(x,74.1,x,70.0)
+    box(118.0,59.2,32.6,10.8,"Self-attention", "4 heads · dropout",
+        global_fill,global_,fs=8.1,subfs=7.5)
+    arr(x,59.2,x,54.7)
+    plus(x,53.0)
+    line([x,154.0,154.0],[83.5,83.5,53.0])
+    arr(154.0,53.0,x+1.7,53.0)
+    arr(x,51.3,x,46.4)
+    box(118.0,39.2,32.6,7.2,"LayerNorm",fill=neutral_fill,edge=neutral,fs=8.0)
+    arr(x,39.2,x,35.5)
+    box(118.0,22.0,32.6,13.5,"",fill=global_fill,edge=global_)
+    txt(x,32.2,"Feed-forward network",7.7)
+    txt(x,28.7,"192 → 768 → 192",7.4,muted)
+    txt(x,25.3,"GELU · dropout",7.0,muted)
+    arr(x,22.0,x,16.7)
+    plus(x,15.0)
+    line([x,154.0,154.0],[49.3,49.3,15.0])
+    arr(154.0,15.0,x+1.7,15.0)
+    arr(x,13.3,x,9.2)
+    txt(x,7.0,r"$h^{\prime}$  ($L\times192$)",8.2,weight="bold")
 
-    # ---- transformer encoder layer ----
-    ptext(ax, 7.0, 46.0, "Transformer encoder layer  \u00d7 4  (pre-norm)", size=5.8,
-          weight="bold", color=PB_ONSET, ha="left")
-    pbox(ax, 8.0, 22.0, 19.0, 12.0, "MHSA", "4 heads", fc=PB_ATT, size=5.4)
-    parrow(ax, (27.0, 28.0), (29.4, 28.0), lw=0.55, ms=4.4)
-    op(ax, 31.0, 28.0, r=1.5)
-    parrow(ax, (32.6, 28.0), (35.0, 28.0), lw=0.55, ms=4.4)
-    pbox(ax, 35.0, 22.0, 18.0, 12.0, "Add & Norm", fc=PB_NORM, size=5.2)
-    parrow(ax, (53.0, 28.0), (56.4, 28.0), lw=0.55, ms=4.6)
-    pbox(ax, 56.4, 22.0, 20.0, 12.0, "FFN", "192 \u2192 768 \u2192 192", fc=PB_FFN, size=5.4)
-    parrow(ax, (76.4, 28.0), (78.8, 28.0), lw=0.55, ms=4.4)
-    op(ax, 80.4, 28.0, r=1.5)
-    parrow(ax, (82.0, 28.0), (84.4, 28.0), lw=0.55, ms=4.4)
-    pbox(ax, 84.4, 22.0, 20.0, 12.0, "Add & Norm", fc=PB_NORM, size=5.2)
-    parrow(ax, (3.6, 28.0), (8.0, 28.0), lw=0.55, ms=4.6)
-    parrow(ax, (104.4, 28.0), (108.0, 28.0), lw=0.55, ms=4.6)
-    ax.plot([5.4, 5.4, 31.0], [28.0, 40.0, 40.0], color=PB_LINE, lw=0.55, zorder=3)
-    ax.plot([31.0, 31.0], [40.0, 29.5], color=PB_LINE, lw=0.55, zorder=3)
-    ax.plot([54.8, 54.8, 80.4], [28.0, 43.6, 43.6], color=PB_LINE, lw=0.55, zorder=3)
-    ax.plot([80.4, 80.4], [43.6, 29.5], color=PB_LINE, lw=0.55, zorder=3)
-    ptext(ax, 111.0, 28.0, r"$L \times 192$", size=5.4, color=PB_GRAY, ha="left")
-
-    legend_row(ax, 4.0, 5.0, [("arrow", "forward pass"), ("plus", "residual add")],
-               size=5.4, dx=26.0)
-    save(fig, "fig02_architecture.png")
+    # Vector and raster figures share the exact same source.
+    fig.savefig(OUTDIR / "fig02_architecture.svg", facecolor="white",
+                bbox_inches=None, pad_inches=0)
+    fig.savefig(OUTDIR / "fig02_architecture.png", dpi=300, facecolor="white",
+                bbox_inches=None, pad_inches=0)
+    plt.close(fig)
+    print("wrote", OUTDIR / "fig02_architecture.svg")
 
 
+# ---------------------------------------------------------------------------
 # Fig 3: diffusion process
 # ---------------------------------------------------------------------------
 def fig03():
@@ -1617,3 +1655,4 @@ if __name__ == "__main__":
     wanted = [a for a in sys.argv[1:] if a in FIGURES] or list(FIGURES)
     for key in wanted:
         FIGURES[key]()
+
