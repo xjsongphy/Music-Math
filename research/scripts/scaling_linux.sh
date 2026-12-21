@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# scaling 实验流程（图8 / fig08、图9 / fig09、图9b / fig09b 的数据来源）—— 多卡并行版
+# scaling 实验流程（报告 fig14–fig16 / fig14_scaling、fig15_scaling_curves、fig16_scaling_flops 的数据来源）—— 多卡并行版
 #
 # 产出：
 #   research/scaling/data_efficiency.csv   （数据效率：用 12.5/25/50/100% 的训练曲目）
@@ -9,9 +9,9 @@
 #                                           固定 mask val pitch CE / token CE，横轴含
 #                                           tokens_seen / steps / flops_est）
 #   research/scaling/train_curves_summary.csv（每个 run 的终点 / 最好值 / 选模 epoch）
-#   archive/legacy_report_figures_out/fig08_scaling.png   （若仓库根有 archive/legacy_report_figure_kit/）
-#   archive/legacy_report_figures_out/fig09_scaling_training_curves.png（训练曲线簇图）
-#   archive/legacy_report_figures_out/fig09b_scaling_width_flops.png（宽度簇 x=6ND 算力对比图）
+#   docs/report/figures/fig14_scaling.png             （scaling 点图）
+#   docs/report/figures/fig15_scaling_curves.png      （训练曲线簇图）
+#   docs/report/figures/fig16_scaling_flops.png       （宽度簇 x=6ND 算力对比图）
 #
 # 做法（不改任何训练代码）：
 #   1) src/scaling_data.py     从 data/bimmuda_long_1024 按「整首歌」抽训练子集
@@ -25,12 +25,12 @@
 #                                              与训练日志的 _fixed_losses 完全同口径）
 #                              val_pitch_10  = val 10% 遮盖音高起音准确率（one-shot，3 次重复，micro 汇总）
 #                              val_pitch_50 / test_pitch_10 同理
-#   4) src/scaling_collect.py  汇总成 archive/legacy_report_figure_kit 表头完全一致的 CSV -> research/scaling/
+#   4) src/scaling_collect.py  汇总 scaling 结果 -> research/scaling/{data_efficiency,model_width}.csv
 #   5) src/scaling_curves.py   从每个 run 的 history.json 生成训练曲线簇
 #                              -> research/scaling/{train_curves,train_curves_summary}.csv
-#   6) archive/legacy_report_figure_kit/plot_report_figures.py
-#                              画 fig08（scaling 点）、fig09（训练曲线簇）、fig09b（宽度簇 x=FLOPs）
-#                              -> archive/legacy_report_figures_out/
+#   6) docs/report/scripts/plot_report_figures.py
+#                              重画 fig14（scaling 点）、fig15（训练曲线簇）、fig16（宽度簇 x=FLOPs）
+#                              -> docs/report/figures/
 #
 # 训练预算（这次加大到收敛）：
 #   EPOCHS=400（默认）为「全量数据、width 扫描」的训练轮数；对应原项目 1024 直接模型
@@ -267,22 +267,13 @@ for d in sorted(Path("runs").glob("scale_*")):
     print(f"  {d.name}: epochs={ep} best_epoch={se}{flag}")
 EOF
 
-step "4/4 生成 fig08 / fig09 / fig09b（scaling 曲线）"
-KIT="$REPO_ROOT/archive/legacy_report_figure_kit/plot_report_figures.py"
-if [ -f "$KIT" ]; then
-  "$PY" "$KIT" --repo "$REPO_ROOT" --only fig08,fig09,fig09b
-  for pair in "fig08:$REPO_ROOT/archive/legacy_report_figures_out/fig08_scaling.png" \
-              "fig09:$REPO_ROOT/archive/legacy_report_figures_out/fig09_scaling_training_curves.png" \
-              "fig09b:$REPO_ROOT/archive/legacy_report_figures_out/fig09b_scaling_width_flops.png"; do
-    name="${pair%%:*}"; path="${pair#*:}"
-    if [ -f "$path" ]; then
-      echo "[完成] $name 输出：$path"
-    else
-      echo "[提醒] $name 未生成：$path 不存在；若 $name=fig09/fig09b 多半是服务器上的 kit 还是旧版（无该图），请同步最新 archive/legacy_report_figure_kit/plot_report_figures.py 后重跑：$PY \"$KIT\" --repo \"$REPO_ROOT\" --only $name"
-    fi
-  done
+step "4/4 生成 fig14 / fig15 / fig16（scaling 曲线）"
+PLOT="$REPO_ROOT/docs/report/scripts/plot_report_figures.py"
+if [ -f "$PLOT" ]; then
+  "$PY" "$PLOT" fig14 fig15 fig16
+  echo "[完成] 配图输出目录：$REPO_ROOT/docs/report/figures"
 else
-  echo "[提醒] 未找到 $KIT；CSV 已写入 $PWD/scaling/，把 archive/legacy_report_figure_kit/ 拷到 $REPO_ROOT 后跑 --only fig08,fig09,fig09b"
+  echo "[提醒] 未找到 $PLOT；CSV 已写入 $PWD/scaling/"
 fi
 
 echo

@@ -1,3 +1,7 @@
 # Archive
 
-`第3题_旋律的扰动与重建/` — 2026 秋《音乐与数学》第 3 题的早期实现（中国民歌域，12 格/拍事件表示，iid/Markov/吸收扩散）。2026-12-09 归档：新研究 `research/` 使用 BiMMuDa 欧美流行旋律、16 分网格、artist holdout 和更完整协议。旧代码独有的 MusicXML/ABC/CSV 读取器未迁移；如需处理民歌数据可从本目录复用。
+仅保留报告附录与 `docs/report/assets/README.md` 引用的 Counting Stars 直接重建源包：
+
+- `legacy_artifacts/long_recon/` — 1024 token 直接重建模型在 OneRepublic 片段（Counting Stars / Apologize）25/50/75/90% 遮盖下的 reference / noisy / prediction 输出，报告 5.2 节与图 6 的来源。
+
+其余旧课程项目、旧配图工具与未被最终报告采用的归档材料已清理，历史版本可在 git 历史中查阅。

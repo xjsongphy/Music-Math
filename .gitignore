@@ -20,17 +20,8 @@ tmp/
 research/data/
 research/runs/
 research/artifacts/
-research/prototypes/event/runs/
-research/prototypes/event/examples/
-artifacts/gen_*/
-artifacts/recon_*/
-FINAL_DEMO/generated/
-FINAL_DEMO/reconstruction/
-archive/legacy_artifacts/gen_*/
-archive/legacy_artifacts/recon_*/
 demos/short_64/generated/
 demos/short_64/reconstruction/
-*.bundle
 
 # binaries
 *.pt
@@ -42,6 +33,3 @@ demos/short_64/reconstruction/
 # Report assets kept in git (small FLAC/MIDI/npz for the course report)
 !docs/report/assets/**/*.mid
 !docs/report/data/generated_tokens.npz
-
-# BiMMuDa rawdata
-diffusion_tutorial/data/raw/

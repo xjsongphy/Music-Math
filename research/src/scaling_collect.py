@@ -1,10 +1,9 @@
-"""Collect scaling-sweep results into CSVs consumed by archive/legacy_report_figure_kit (fig08).
+"""Collect scaling-sweep results into CSVs consumed by docs/report/scripts/plot_report_figures.py (fig14–fig16).
 
 Scans:
   runs/scale_data_*/scaling_eval.json   -> <out>/data_efficiency.csv
   runs/scale_width_*/scaling_eval.json  -> <out>/model_width.csv
 
-Column headers match archive/legacy_report_figure_kit/templates/*.csv exactly.
   data_fraction  : fraction of training songs used (0.125 .. 1.0)
   n_songs        : number of training songs in the subset
   train_windows  : number of training windows in the subset

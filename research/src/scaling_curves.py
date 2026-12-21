@@ -14,7 +14,7 @@ Here each epoch is placed on a training-progress axis:
   steps       = epoch * ceil(train_windows / batch)     (optimizer updates)
   flops_est   = 6 * n_params * tokens_seen              (standard 6ND estimate)
 
-and written as tidy CSVs consumed by ``archive/legacy_report_figure_kit`` fig09 / fig09b:
+and written as tidy CSVs consumed by ``docs/report/scripts/plot_report_figures.py`` fig15 / fig16:
 
   <out>/train_curves.csv          one row per (run, epoch)
   <out>/train_curves_summary.csv  one row per run (endpoint / best / selected)

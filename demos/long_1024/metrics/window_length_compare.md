@@ -16,6 +16,6 @@
 | 512 | 0.959 / 0.823 | 0.434 / 0.354 | 0.372 / 0.286 | 0.102 / 0.238 | 0.007 / 0.146 |
 | 1024 | 0.783 / 0.939 | 0.457 / 0.388 | 0.316 / 0.283 | 0.066 / 0.465 | 0.000 / 0.358 |
 
-Progressive reconstruction (512→1024, 150 ep) is reported separately in `WINDOW_STUDY.md`:
+Progressive reconstruction (512→1024, 150 ep) is reported separately in `RESULTS.md`:
 test 10/25/50/75/90% pitch .750/.681/.542/.386/.270, F1 .692/.621/.489/.348/.241.
 It is selected by validation (val 10% .709 vs direct .676), not by the test column above.

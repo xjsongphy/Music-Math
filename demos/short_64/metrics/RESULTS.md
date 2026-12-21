@@ -86,4 +86,4 @@ Reconstruction source: `runs\hybrid_eval_fixed\summary.csv` (one-shot x0 argmax;
 | gen_mix_k40 | 1.170 | 0.312 | 0.657 | 11.594 | 0.643 | 0.343 | 2.600 | 0 | 0 | 0.005 | 1.000 |
 | gen_hybrid_token | 3.250 | 0.073 | 0.297 | 19.125 | 0.758 | 0.454 | 2.034 | 2 | 2 | 0.048 | 1.000 |
 
-Note: `real_train` 的 invalid_holds 1543 是 v1 窗口中“跨窗延续”的边界 HOLD（不是生成缺陷）。v2 将窗口开头 HOLD 裁为 REST 后各 split 均为 0，但复训显示重建无收益（见 ABLATION/HYPOTHESES H9），故最终保留 v1。生成模型的 invalid_holds 已修复为 0。
+Note: `real_train` 的 invalid_holds 1543 是 v1 窗口中“跨窗延续”的边界 HOLD（不是生成缺陷）。v2 将窗口开头 HOLD 裁为 REST 后各 split 均为 0，但复训显示重建无收益（见 ABLATION），故最终保留 v1。生成模型的 invalid_holds 已修复为 0。

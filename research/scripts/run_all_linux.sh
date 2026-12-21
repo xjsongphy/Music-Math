@@ -2,21 +2,20 @@
 # ---------------------------------------------------------------------------
 # 《音乐与数学》选题 3「旋律的扰动与重建」Linux 一键运行脚本：
 #   环境检查 -> 原始数据/冻结数据集 -> 训练 -> 评估/生成/汇总/导出
-#   -> scaling 实验（图8）-> demos/long_1024 -> 报告配图
+#   -> scaling 实验（fig14–fig16）-> demos/long_1024 -> 报告配图
 #
 # 用法（在任意目录；脚本会自动进入 research/）：
 #   bash research/scripts/run_all_linux.sh            # 全流程（已存在的产物自动跳过）
 #   bash research/scripts/run_all_linux.sh data       # 只做数据
 #   bash research/scripts/run_all_linux.sh train      # 只训练缺失的 run
 #   bash research/scripts/run_all_linux.sh eval       # 只做评估/生成/汇总导出
-#   bash research/scripts/run_all_linux.sh scaling    # 只做 scaling 实验（产出 research/scaling/*.csv + 图8）
+#   bash research/scripts/run_all_linux.sh scaling    # 只做 scaling 实验（产出 research/scaling/*.csv + fig14–fig16）
 #   bash research/scripts/run_all_linux.sh export     # 只重拼 demos/long_1024
-#   bash research/scripts/run_all_linux.sh figures    # 只跑 archive/legacy_report_figure_kit（可追加参数，如 --only fig03）
+#   bash research/scripts/run_all_linux.sh figures    # 只重画报告配图（可追加 figure key，如 fig04 fig14）
 #
 # 前置条件：
 #   cd research && uv sync          # research/.venv（torch cu126, Python 3.11）
 #   需要 NVIDIA GPU + CUDA。
-#   仓库根下需有 archive/legacy_report_figure_kit/ 文件夹（仅 figures 阶段需要）。
 #
 # 断点续跑：训练/评估/生成产物都以「关键输出文件是否已存在」判断，存在即跳过；
 #           不会删除已有 runs/ 或 demos/long_1024（重拼 demos/long_1024 前会自动备份）。
@@ -231,14 +230,14 @@ if [ "$STAGE" = "all" ] || [ "$STAGE" = "eval" ]; then
 fi
 
 # ===========================================================================
-# 4. scaling 实验（图8 的数据来源；独立脚本 scripts/scaling_linux.sh）
+# 4. scaling 实验（fig14–fig16 的数据来源；独立脚本 scripts/scaling_linux.sh）
 # ===========================================================================
 if [ "$STAGE" = "scaling" ] || { [ "$STAGE" = "all" ] && [ "${SKIP_SCALING:-0}" != "1" ]; }; then
-  step "4/6 scaling 实验（数据效率 + 模型宽度 -> research/scaling/*.csv）"
+  step "4/6 scaling 实验（数据效率 + 模型宽度 -> research/scaling/*.csv + fig14–fig16）"
   bash scripts/scaling_linux.sh
 elif [ "$STAGE" = "all" ]; then
   echo
-  echo "[跳过] SKIP_SCALING=1，跳过 scaling 实验（fig08 将无数据自动跳过）"
+  echo "[跳过] SKIP_SCALING=1，跳过 scaling 实验"
 fi
 
 # ===========================================================================
@@ -268,24 +267,21 @@ if [ "$STAGE" = "all" ] || [ "$STAGE" = "export" ]; then
     args=(--gen artifacts/long_gen_final --pack artifacts/long_pack_prog \
           --data data/bimmuda_long_1024 --out "$REPO_ROOT/demos/long_1024" \
           --n-gen 10 --n-real 3)
-    if [ -f artifacts/hier_gen_sparse/generation.json ]; then
-      args+=(--hier artifacts/hier_gen_sparse)
-    fi
     "$PY" src/make_long_demo.py "${args[@]}"
   fi
 fi
 
 # ===========================================================================
-# 6. 报告配图（archive/legacy_report_figure_kit）
+# 6. 报告配图（docs/report/scripts/plot_report_figures.py）
 # ===========================================================================
 if [ "$STAGE" = "all" ] || [ "$STAGE" = "figures" ]; then
   step "6/6 生成报告配图"
-  KIT="$REPO_ROOT/archive/legacy_report_figure_kit/plot_report_figures.py"
-  if [ ! -f "$KIT" ]; then
-    echo "[提醒] 未找到 $KIT；请把 archive/legacy_report_figure_kit/ 文件夹拷到仓库根目录 $REPO_ROOT 下"
+  PLOT="$REPO_ROOT/docs/report/scripts/plot_report_figures.py"
+  if [ ! -f "$PLOT" ]; then
+    echo "[提醒] 未找到 $PLOT"
   else
-    "$PY" "$KIT" --repo "$REPO_ROOT" "$@"
-    echo "[完成] 配图输出目录：$REPO_ROOT/archive/legacy_archive/legacy_report_figures_out"
+    "$PY" "$PLOT" "$@"
+    echo "[完成] 配图输出目录：$REPO_ROOT/docs/report/figures"
   fi
 fi
 

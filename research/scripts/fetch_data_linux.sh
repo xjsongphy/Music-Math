@@ -81,7 +81,7 @@ for L in 64 128 256 512 1024; do
   "$PY" src/long_data.py --root "$RAW" --out "data/bimmuda_long_$L" --length "$L" --stride "$((L / 2))"
 done
 
-# ---- 4. 校验冻结数量（与 AGENTS.md / WINDOW_STUDY.md 记录一致）-------------
+# ---- 4. 校验冻结数量（与报告 / demos/long_1024/RESULTS.md 记录一致）-------------
 "$PY" - <<'EOF'
 import json, sys
 from pathlib import Path

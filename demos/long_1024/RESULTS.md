@@ -28,15 +28,6 @@
 - 非空/合法 100%；NN token Jaccard .133；interval/rhythm NN .004；无精确训练重复。
 - 结论：局部音高/节奏与相似性几何接近真实；**没有学会精确的长程动机重复**。
 
-## 层次化（节奏→音高）负结果
-- 节奏模型：rhythm-only tokens，d192 L4，200 ep，mix；val token CE .233。
-- 无条件采样 onset 36–46%（真实 24.8%），无节奏动机重复；logit bias −0.1 后约 31%。
-- 直接 mask 全部 onset 用重建模型填音会塌缩到 HOLD/REST（density≈0）；加“onset 只允许音高”约束后：
-  - confidence 填音：density 1.25、offdiag .638、high-sim .485、每首 17.3 个精确重复小节 → 机械重复。
-  - sample 填音：offdiag .387、high-sim .027、精确重复 1.6 小节，但 density 1.25、span 34.8、音程 4.64。
-  - 按真实 onset 20–30% 拒绝采样：density 1.005、rest .337、offdiag .326，但 span 32.6、音程 4.11。
-- 真实 rhythm + 填音对照：节奏动机重复 .462（真实），但 pitch span 28.9、音程 5.37，说明第二阶段填音本身过跳。
-- 结论：两阶段管线可跑通，但未改善长程重复，局部旋律也不如直接生成；不作为最终结果。
 
 ## 窗口长度对照（test, one-shot）
 | 窗口 | 时长@120 | 10% pitch | 10% F1 | 50% pitch | 90% pitch | 结构相关 |
@@ -70,10 +61,10 @@
 - 用重建模型（m02/pw4）直接无条件生成：密度 3.68、offdiag .78，过密且结构塌缩。
 - 动机条件 ABAB 注入：nonempty 70%，offdiag .054，motif4 .04；补全塌缩/静音。
 - Loop Transformer、参数匹配 Transformer L2、逐小节稀疏注意力均明显低于 4 层 Hybrid。
+- 层次化（先节奏、后音高）两阶段生成未改善长程重复且局部更差，不作为最终结果（详见报告 4.4 节）。
 - 1024 训练进程曾在 ~227/300 epoch 被后台终止；best checkpoint 完整，history 从日志重建。
 
 ## 听什么
 - 生成：`generated/00`、`03`、`05`、`07`；自相似矩阵看 `structure/*.png`。
 - 重建：`reconstruction/test/level50/00`、`reconstruction/onerepublic/level50/00`；高噪声 `level90`。
-- 负结果：`hierarchical/00`–`02`，仅作失败对照，不建议作为最终作品。
 - OneRepublic 仅私人课程研究。
