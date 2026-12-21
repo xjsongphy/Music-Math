@@ -61,7 +61,7 @@
     [90%], [921], [0.156], [0.448], [0.147],
     table.hline(stroke: 0.8pt),
   )),
-  caption: [Counting Stars 片段所在窗口（2014_5#0）在整窗遮盖评估下的重建指标（覆盖完整 1024 token 窗口）；图 9 展示其中前 12 小节，120 BPM 下约 24 秒。],
+  caption: [Counting Stars 片段所在窗口（2014_5#0）在整窗遮盖评估下的重建指标（覆盖完整 1024 token 窗口）；@fig:counting-stars 展示其中前 12 小节，120 BPM 下约 24 秒。],
 ) <tab:counting>
 
 #listen-line[Counting Stars 片段 25% 遮盖听感（待补）]
