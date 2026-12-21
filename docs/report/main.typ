@@ -20,7 +20,7 @@
     it
   } else {
     text(
-      font: ("KaiTi", "SimSun", "Times New Roman"),
+      font: ("KaiTi", "Kaiti SC", "STKaiti", "SimSun", "Songti SC", "STSong", "Times New Roman"),
       size: 9.5pt,
       fill: rgb("#6B7686"),
     )[ #it ]
@@ -31,11 +31,11 @@
   prose: "book",
   fonts: (
     body: ("Times New Roman", "Libertinus Serif"),
-    cjk: ("SimSun",),
-    heading: ("Times New Roman", "SimHei", "Microsoft YaHei"),
-    sans: ("Microsoft YaHei", "Arial", "Libertinus Serif"),
-    mono: ("Consolas", "SimHei", "DejaVu Sans Mono"),
-    math: ("Cambria Math", "New Computer Modern Math"),
+    cjk: ("SimSun", "Songti SC", "STSong", "Times New Roman"),
+    heading: ("Times New Roman", "SimHei", "Microsoft YaHei", "Heiti SC", "STHeiti"),
+    sans: ("Microsoft YaHei", "Heiti SC", "STHeiti", "Arial", "Libertinus Serif"),
+    mono: ("Consolas", "Menlo", "SimHei", "Heiti SC", "DejaVu Sans Mono"),
+    math: ("Cambria Math", "STIX Two Math", "New Computer Modern Math"),
   ),
 )
 
@@ -101,13 +101,13 @@
   width: 100%,
 )[
   #set par(first-line-indent: 0em)
-  #text(font: ("Microsoft YaHei", "KaiTi"), weight: "semibold", size: 12pt, fill: heading-blue)[
+  #text(font: ("Microsoft YaHei", "Heiti SC", "STHeiti", "KaiTi", "Kaiti SC", "STKaiti"), weight: "semibold", size: 12pt, fill: heading-blue)[
     #if it.numbering != none [#counter(heading).display() ]
     #it.body
   ]
 ]
 #show strong: it => {
-  set text(font: ("Microsoft YaHei", "SimHei", "SimSun"), weight: "semibold")
+  set text(font: ("Microsoft YaHei", "Heiti SC", "STHeiti", "SimHei", "SimSun", "Songti SC", "STSong"), weight: "semibold")
   it
 }
 
