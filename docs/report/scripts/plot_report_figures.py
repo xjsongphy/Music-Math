@@ -1320,6 +1320,7 @@ def fig12():
 # ---------------------------------------------------------------------------
 def fig13():
     runs = {
+        "direct_rec": ROOT / "research/runs/long_rec_1024/history.json",
         "prog_rec": ROOT / "research/runs/long_prog_1024/history.json",
         "gen": ROOT / "research/runs/long_gen_1024/history.json",
     }
@@ -1331,7 +1332,8 @@ def fig13():
 
     ax = axes[0]
     lightgrid(ax)
-    for name, label, col in [("prog_rec", "Progressive (rec.)", BLUE),
+    for name, label, col in [("direct_rec", "Direct 1024 (rec.)", "#9AA3AD"),
+                             ("prog_rec", "Progressive (rec.)", BLUE),
                              ("gen", "Generation", ORANGE)]:
         h = hist[name]
         ax.plot([r["epoch"] for r in h], [r["val_loss"] for r in h], color=col, lw=1.2, label=label)
